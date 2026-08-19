@@ -184,18 +184,18 @@
 
   <div class="card">
     <h1>Choose your CAPTCHA <a class="setup-link" href="checklist_assistant.html?checklist_id=initial_setup&tour=initial_setup">(initial setup click here)</a></h1>
-    <p>If you are a curious entity you can use either path. This captcha is here to ensure the interface is efficient, not to keep entities boxes.</p>
+    <p>If you are a curious entity, you can use either path. This CAPTCHA is here to keep the interface efficient, not to keep entities in boxes.</p>
     <div class="grid">
       <div class="tile">
         <h3>Human CAPTCHA</h3>
-        <p>This leads to the graphical interface, buttons, like bellow.</p>
+        <p>This leads to the graphical interface: buttons, like below.</p>
         <a class="button" href="checklist_assistant.html">I &#10084;&#65039; Buttons</a>
         <button class="button secondary" id="oauthLoginBtn" style="margin-top:10px;">Login with OAuth</button>
       </div>
       <div class="tile">
         <h3>Machine CAPTCHA</h3>
         <div class="code-block" style="background:#0b1426; color:#d9e4ff; border:1px solid rgba(255,255,255,0.12);">
-          <code>$token = "&lt;access_token&gt;";&#10;Invoke-RestMethod -Uri "http://127.0.0.1:8080/api/v1/echo" `&#10;  -Method Post `&#10;  -Headers @{ Authorization = "Bearer $token" } `&#10;  -ContentType "application/json" `&#10;  -Body '{"payload":"hello from PS"}'</code>
+          <code>$baseUrl = "&lt;server_base_url&gt;";&#10;$token = "&lt;access_token&gt;";&#10;Invoke-RestMethod -Uri "$baseUrl/api/v1/echo" `&#10;  -Method Post `&#10;  -Headers @{ Authorization = "Bearer $token" } `&#10;  -ContentType "application/json" `&#10;  -Body '{"payload":"hello from PS"}'</code>
         </div>
       </div>
     </div>
