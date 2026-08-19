@@ -31,6 +31,18 @@ cmake --build --preset windows-gcc-ninja
 ctest --preset windows-gcc-ninja --output-on-failure
 ```
 
+For a minimal Linux build where `clang-tidy` is not installed:
+
+```sh
+cmake --preset linux-gcc-ninja -DCHAX_ENFORCE_CLANG_TIDY=OFF
+cmake --build --preset linux-gcc-ninja -- -j1
+ctest --preset linux-gcc-ninja --output-on-failure -j1
+```
+
+The single-job form is suitable for a small 1 GB build host when swap is
+available. Development and CI environments should leave clang-tidy enforcement
+enabled and install `clang-tidy`.
+
 The Windows preset is a compact Release build and stages a portable runtime outside the repository:
 
 ```powershell
@@ -48,6 +60,15 @@ The staged runtime is written to the sibling folder `../Checklist-Assistant-runt
 Then open `http://127.0.0.1:8080/ui/`.
 
 The server creates local runtime state in `.chax/`. That folder is ignored by git and can be removed to reset local runtime data.
+
+## Experimental Linux Hosting
+
+Public-data-only experiments may run on a dedicated Linux host behind a TLS
+reverse proxy. Keep Checklist Assistant bound to loopback, run it as an
+unprivileged service account, explicitly disable localhost no-auth and simple
+authorization when requests arrive through a proxy, and isolate its writable
+runtime state from the release tree. Do not deploy private packs to a public
+experiment. See [SECURITY.md](SECURITY.md) for the complete boundary.
 
 ## Private Checklist Assets
 

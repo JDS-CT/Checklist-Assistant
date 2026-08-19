@@ -1,20 +1,44 @@
 # Security
 
-Checklist Assistant's first public release is local-first. The recommended default is binding the server to `127.0.0.1` and using it on the same workstation.
+Checklist Assistant remains local-first by default. Binding the server to
+`127.0.0.1` and using it on the same workstation is the simplest supported
+configuration. Isolated, public-data-only hosted experiments are also allowed
+when the deployment boundary below is enforced.
 
 ## Supported Initial Use
 
 - Local development and local checklist execution.
 - Local browser UI served by the C++ server.
 - Local MCP or script clients that connect to the same machine.
+- Experimental, single-organization hosting on a dedicated or disposable Linux
+  host using only reviewed public checklist packs.
+
+## Experimental Hosting Boundary
+
+An internet-facing experiment should:
+
+- Run the server as an unprivileged service account and bind it to loopback.
+- Put a maintained TLS reverse proxy in front of the application.
+- Keep bearer-protected API routes and the built-in OAuth login enabled; do not
+  enable `CHAX_LOCALHOST_NOAUTH` or simple authorization for proxied requests.
+- Keep writable runtime state separate from the source/release tree and limit
+  the service's filesystem and process privileges.
+- Deploy only reviewed public packs. A pack's enabled scripts are executable
+  code and inherit the service account's allowed access.
+- Treat the instance as disposable and retain a tested rebuild or restore path.
+- Describe the site as experimental, not as a hardened multi-tenant service.
 
 ## Not Yet Recommended
 
-- Internet-facing hosting.
-- Shared-LAN hosting for untrusted users.
+- Exposing a personal workstation or home-LAN instance to the internet.
+- Multi-tenant hosting for mutually untrusted users.
+- Hosting private/customer data before authorization, audit, retention, and
+  restore policies have been reviewed for that data.
 - Storing secrets in checklist packs, scripts, prompts, or MCP configuration.
 
-Hosted/LAN hardening is tracked in `TODO.md`. Before broader deployment, the project needs sharper guidance for TLS termination, authentication policy, CSRF/CORS boundaries, audit logging, backup/restore, and checklist-pack trust.
+Production hosting hardening is tracked in `TODO.md`. Before broader deployment,
+the project still needs sharper guidance for CSRF/CORS boundaries, audit
+logging, backup/restore, rate limiting, and checklist-pack trust.
 
 ## Reporting Issues
 

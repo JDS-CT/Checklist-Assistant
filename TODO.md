@@ -14,7 +14,10 @@
 
 ## p3 Security And Hosting
 
-- [p3][T-PUB-0200] Hosted/LAN security remains a follow-up. Document and harden deployment boundaries before recommending internet-facing or shared-LAN operation; the first public release is intended for local personal/workstation use.
+- [p3][T-PUB-0200] Production hosted/LAN security remains a follow-up. The
+  documented public-data-only experimental boundary permits isolated Linux
+  trials, but broader hosting still needs reviewed CSRF/CORS behavior, audit
+  logging, rate limiting, backup/restore, and checklist-pack trust controls.
 
 ## p4 Project Hygiene
 
