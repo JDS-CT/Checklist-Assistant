@@ -1,6 +1,8 @@
 const assert = require("assert");
 const {
   addChecklistRelationship,
+  buildCanonicalPredicateToken,
+  parseCanonicalPredicateToken,
   parseChecklistMarkdown,
   removeChecklistRelationship,
   starterMarkdown,
@@ -11,6 +13,18 @@ function findingCodes(result) {
 }
 
 function runTests() {
+  assert.strictEqual(
+    buildCanonicalPredicateToken("pass", "Propagate", "Validated", "Pass"),
+    "passPropagateValidatedPass"
+  );
+  assert.deepStrictEqual(parseCanonicalPredicateToken("passPropagateValidatedPass"), {
+    subjectState: "pass",
+    relation: "Propagate",
+    type: "Validated",
+    objectState: "Pass",
+  });
+  assert.strictEqual(parseCanonicalPredicateToken("customPredicate"), null);
+
   const starter = parseChecklistMarkdown(starterMarkdown("simple", "2026-08-20"));
   assert.strictEqual(starter.valid, true, "Simple starter should pass browser structure checks");
   assert.strictEqual(starter.checklist, "equipment-readiness");

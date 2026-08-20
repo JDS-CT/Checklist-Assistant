@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="dark light">
   <title>Checklist Authoring Studio | Checklist Assistant</title>
   <link rel="stylesheet" href="theme.css">
-  <link rel="stylesheet" href="authoring.css?v=1502f24">
+  <link rel="stylesheet" href="authoring.css?v=20260820-ui2">
 </head>
 <body class="authoring-body">
   <header class="app-header">
@@ -92,14 +92,17 @@
       </div>
       <div class="editor-wrap" id="editorDropZone">
         <pre class="line-numbers" id="lineNumbers" aria-hidden="true">1</pre>
-        <textarea
-          id="markdownEditor"
-          aria-label="Checklist Markdown editor"
-          autocomplete="off"
-          autocapitalize="off"
-          spellcheck="false"
-          wrap="off"
-        ></textarea>
+        <div class="editor-surface">
+          <pre class="markdown-highlight" id="markdownHighlight" aria-hidden="true"></pre>
+          <textarea
+            id="markdownEditor"
+            aria-label="Checklist Markdown editor"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            wrap="off"
+          ></textarea>
+        </div>
         <div class="drop-message" id="dropMessage">Drop a Markdown file to open it</div>
       </div>
       <div class="editor-footer">
@@ -160,14 +163,19 @@
           </div>
           <div class="predicate-notice" id="predicateNotice"></div>
           <div class="predicate-workspace">
+            <details class="predicate-inspector" id="predicateInspectorShell">
+              <summary>
+                <span>Relationship inspector</span>
+                <small>Open builder and relationship list</small>
+              </summary>
+              <div class="predicate-inspector-body" id="predicateInspector">
+                <p class="note">Draw a connection to begin, or inspect the relationships already present in this draft.</p>
+              </div>
+            </details>
             <div class="predicate-canvas" id="predicateCanvas">
-              <svg class="predicate-svg" id="predicateSvg" aria-hidden="true"></svg>
+              <svg class="predicate-svg" id="predicateSvg" aria-label="Predicate relationship graph"></svg>
               <div class="predicate-nodes" id="predicateNodes"></div>
             </div>
-            <aside class="predicate-inspector" id="predicateInspector">
-              <h3>Relationship inspector</h3>
-              <p class="note">Draw a connection to begin, or inspect the relationships already present in this draft.</p>
-            </aside>
           </div>
         </section>
 
@@ -251,7 +259,7 @@ Confirm the area is ready for the planned task.
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="authoring_model.js?v=1502f24"></script>
-  <script src="authoring.js?v=1502f24"></script>
+  <script src="authoring_model.js?v=20260820-ui2"></script>
+  <script src="authoring.js?v=20260820-ui2"></script>
 </body>
 </html>

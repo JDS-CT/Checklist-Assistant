@@ -29,9 +29,19 @@
   experimental global signed-in checklist dropdown with an entity-scoped
   saved-checklist catalog and explicit public/shared views.
 - [p2][T-PUB-0114] Iterate on the predicate-authoring canvas after prototype
-  feedback: add a keyboard connection path, edit/replace for existing predicate
-  tokens, large-checklist pan/zoom or focused subgraphs, unresolved/external
-  target handling, and browser automation for drag-to-Markdown behavior.
+  feedback. The first follow-up added a collapsible horizontal inspector, the
+  canonical four-slot predicate builder, subdued/unselected and emphasized/
+  selected relationships, selected endpoint emphasis, shared-theme styling,
+  and browser-tested drag-to-Markdown behavior. Remaining work: add a keyboard
+  connection path, edit/replace for existing predicate tokens, large-checklist
+  pan/zoom or focused subgraphs, and unresolved/external target handling.
+- [p2][T-PUB-0115] Consolidate the canonical predicate token option/schema code
+  shared by the runner relationship editor and Authoring Studio. The prototype
+  intentionally reuses the same values through `authoring_model.js`, but the
+  runner still has its older local copy.
+- [p2][T-PUB-0116] Add a persisted shared-theme selector if multiple themes are
+  retained. Authoring now consumes `theme.css` variables and matches the normal
+  portal palette; there is not yet a cross-page theme-preference controller.
 
 ## p3 Security And Hosting
 
@@ -51,6 +61,13 @@
 - [p3][T-PUB-0204] Add a provider-neutral external-identity link keyed by
   immutable issuer/subject identifiers. Treat Microsoft/Google email and display
   names as mutable display fields, never authorization keys.
+- [p3][T-PUB-0207] Implement the open-signup Google and Microsoft OIDC prototype
+  described in `docs/external_oidc_prototype.md`. Add maintained HTTPS/JWT/OIDC
+  support, provider app registrations, discovery/JWKS validation, state, nonce,
+  and PKCE. Derive the prototype entity principal from verified issuer/subject;
+  do not accept a browser-supplied username as proof of identity.
+- [p3][T-PUB-0208] Remove the bootstrap browser client's embedded OAuth secret
+  and treat it as a public PKCE client before external signup is enabled.
 - [p3][T-PUB-0205] Document and test hosted writable-path configuration,
   including a persistent `CHAX_REPORTS_ROOT` outside an immutable release tree.
 - [p3][T-PUB-0206] Replace the authenticated last-report path locator with an

@@ -14,6 +14,67 @@
   const WINDOWS_INVALID_NAME = /[<>:"/\\|?*]/;
   const SLUG_ID_PATTERN = /^[0-9A-HJKMNP-TV-Z]{16}$/;
   const PREDICATE_PATTERN = /^[A-Za-z][A-Za-z0-9_]{0,127}$/;
+  const CANONICAL_PREDICATE_PATTERN =
+    /^(Bool|pass|fail|other|na|Pass|Fail|Other|Na|NA|Result|Status|Comment|Section|Action|Spec|Procedure|Instructions|Timestamp)(Propagate|Sync|Verify|Search)(Validated|Implied|Assumed|AndGate|OrGate|Prefill)(Pass|Fail|Other|Na|NA|Result|Status|Comment|Section|Action|Spec|Procedure|Instructions|Timestamp)$/;
+  const PREDICATE_FIELD_OPTIONS = [
+    { value: "Result", label: "Result" },
+    { value: "Status", label: "Status" },
+    { value: "Comment", label: "Comment" },
+    { value: "Section", label: "Section" },
+    { value: "Action", label: "Action" },
+    { value: "Spec", label: "Spec" },
+    { value: "Procedure", label: "Procedure" },
+    { value: "Instructions", label: "Instructions" },
+    { value: "Timestamp", label: "Timestamp" },
+  ];
+  const PREDICATE_SUBJECT_OPTIONS = [
+    { value: "Bool", label: "Bool" },
+    { value: "pass", label: "Pass" },
+    { value: "fail", label: "Fail" },
+    { value: "other", label: "Other" },
+    { value: "na", label: "NA" },
+    ...PREDICATE_FIELD_OPTIONS,
+  ];
+  const PREDICATE_RELATION_OPTIONS = [
+    { value: "Propagate", label: "Propagate" },
+    { value: "Sync", label: "Sync" },
+    { value: "Verify", label: "Verify" },
+    { value: "Search", label: "Search" },
+  ];
+  const PREDICATE_TYPE_OPTIONS = [
+    { value: "Validated", label: "Validated" },
+    { value: "Implied", label: "Implied" },
+    { value: "Assumed", label: "Assumed" },
+    { value: "AndGate", label: "AndGate" },
+    { value: "OrGate", label: "OrGate" },
+    { value: "Prefill", label: "Prefill" },
+  ];
+  const PREDICATE_OBJECT_OPTIONS = [
+    { value: "Pass", label: "Pass" },
+    { value: "Fail", label: "Fail" },
+    { value: "Other", label: "Other" },
+    { value: "Na", label: "NA" },
+    ...PREDICATE_FIELD_OPTIONS,
+  ];
+
+  function buildCanonicalPredicateToken(subjectState, relation, type, objectState) {
+    if (!subjectState || !relation || !type || !objectState) return "";
+    return `${subjectState}${relation}${type}${objectState}`;
+  }
+
+  function parseCanonicalPredicateToken(token) {
+    const match = String(token || "").trim().match(CANONICAL_PREDICATE_PATTERN);
+    if (!match) return null;
+    const subjectLower = match[1].toLowerCase();
+    return {
+      subjectState: ["pass", "fail", "other", "na"].includes(subjectLower)
+        ? subjectLower
+        : match[1],
+      relation: match[2],
+      type: match[3],
+      objectState: match[4] === "NA" ? "Na" : match[4],
+    };
+  }
 
   function scalarLength(value) {
     return Array.from(String(value || "")).length;
@@ -680,11 +741,18 @@
   }
 
   return {
+    CANONICAL_PREDICATE_PATTERN,
     FIELD_ORDER,
+    PREDICATE_OBJECT_OPTIONS,
     PREDICATE_PATTERN,
+    PREDICATE_RELATION_OPTIONS,
+    PREDICATE_SUBJECT_OPTIONS,
+    PREDICATE_TYPE_OPTIONS,
     SLUG_ID_PATTERN,
     addChecklistRelationship,
+    buildCanonicalPredicateToken,
     parseChecklistMarkdown,
+    parseCanonicalPredicateToken,
     parseRelationshipEntry,
     removeChecklistRelationship,
     scalarLength,

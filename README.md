@@ -8,6 +8,8 @@ This public repository is the reference implementation source. It intentionally 
 
 - C++20 HTTP server with SQLite runtime storage.
 - Static browser UI under `CHAX-CLIENT/web`.
+- Browser-first Checklist Markdown authoring with structural lint, exact-ID
+  regeneration, syntax highlighting, and visual predicate relationship editing.
 - Markdown import/export for canonical checklist folders.
 - Transportable asset packs using `.chk`, `.7z`, or `.zip` archives; `.chk` is a normal 7-Zip archive with a Checklist Assistant extension.
 - Relationship and predicate evaluation for deterministic checklist status updates.
@@ -69,6 +71,11 @@ unprivileged service account, explicitly disable localhost no-auth and simple
 authorization when requests arrive through a proxy, and isolate its writable
 runtime state from the release tree. Do not deploy private packs to a public
 experiment. See [SECURITY.md](SECURITY.md) for the complete boundary.
+
+The built-in login is a bootstrap administrator flow, not Google/Microsoft
+social sign-in or multi-user isolation. The reviewed implementation boundary for
+an open external-identity prototype is in
+[docs/external_oidc_prototype.md](docs/external_oidc_prototype.md).
 
 ## Private Checklist Assets
 

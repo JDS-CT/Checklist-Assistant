@@ -32,6 +32,9 @@ An internet-facing experiment should:
 
 - Exposing a personal workstation or home-LAN instance to the internet.
 - Multi-tenant hosting for mutually untrusted users.
+- Treating the bootstrap administrator OAuth flow as Google/Microsoft login or
+  as multi-user account isolation. External OIDC is not implemented; see
+  `docs/external_oidc_prototype.md` for its validation and identity boundary.
 - Hosting private/customer data before authorization, audit, retention, and
   restore policies have been reviewed for that data.
 - Storing secrets in checklist packs, scripts, prompts, or MCP configuration.

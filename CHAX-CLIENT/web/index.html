@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Choose your CAPTCHA</title>
+  <title>Checklist Assistant | Choose your workspace</title>
   <link rel="stylesheet" href="theme.css" />
   <style>
     body {
@@ -72,6 +72,47 @@
       box-shadow: var(--shadow);
       padding: 2rem;
     }
+    .product-brand {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 4;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem 0.85rem;
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      background: var(--panel-glass);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(6px);
+      color: var(--text-strong);
+    }
+    .product-glyph {
+      width: 2.35rem;
+      height: 2.35rem;
+      display: grid;
+      place-items: center;
+      border-radius: 0.7rem;
+      background: linear-gradient(135deg, var(--accent-cool), var(--accent-cool-strong));
+      color: var(--accent-cool-ink);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .product-name,
+    .product-tagline {
+      display: block;
+    }
+    .product-name {
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .product-tagline {
+      margin-top: 0.12rem;
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
     h1 {
       margin: 0;
       font-size: 2.4rem;
@@ -103,17 +144,22 @@
     .tile h3 {
       margin: 0 0 0.35rem 0;
     }
-    a.button {
+    a.button,
+    button.button {
       display: inline-block;
       margin-top: 0.6rem;
       padding: 0.7rem 1rem;
+      border: 0;
       border-radius: 10px;
       background: linear-gradient(135deg, var(--accent-cool), var(--accent-cool-strong));
       color: var(--accent-cool-ink);
+      cursor: pointer;
+      font: inherit;
       font-weight: 700;
       text-decoration: none;
     }
-    a.button.secondary {
+    a.button.secondary,
+    button.button.secondary {
       background: transparent;
       border: 1px solid var(--border-soft);
       color: var(--text-strong);
@@ -166,9 +212,30 @@
       border-radius: 6px;
       padding: 0.15rem 0.35rem;
     }
+    @media (max-width: 760px) {
+      body {
+        align-items: flex-start;
+        overflow: auto;
+        padding-top: 6.5rem;
+      }
+      .product-brand {
+        right: 16px;
+      }
+      .brand {
+        position: static;
+        margin-top: 1.5rem;
+      }
+    }
   </style>
 </head>
 <body>
+  <div class="product-brand" aria-label="Checklist Assistant">
+    <span class="product-glyph" aria-hidden="true">CA</span>
+    <span>
+      <span class="product-name">Checklist Assistant<span class="tm">TM</span></span>
+      <span class="product-tagline">Procedures for humans and machines</span>
+    </span>
+  </div>
   <div class="bg">
     <div class="bg-left">
       <div class="ghost ui" style="--x: -30px; --y: 10px;">● □ ■ ▢ ▣ ◊ ◇ ❖ ◄ ▪ ▫ ▭</div>
@@ -183,7 +250,7 @@
   </div>
 
   <div class="card">
-    <h1>Choose your CAPTCHA <a class="setup-link" href="checklist_assistant.html?checklist_id=initial_setup&tour=initial_setup">(initial setup click here)</a></h1>
+    <h1>Choose your Checklist Assistant workspace <a class="setup-link" href="checklist_assistant.html?checklist_id=initial_setup&tour=initial_setup">(initial setup click here)</a></h1>
     <p>If you are a curious entity, you can use either path. This CAPTCHA is here to keep the interface efficient, not to keep entities in boxes.</p>
     <div class="grid">
       <div class="tile">

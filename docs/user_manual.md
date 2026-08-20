@@ -131,7 +131,10 @@ Start new checklists with a metadata row in section `_meta`, procedure `Checklis
 Open `/ui/authoring.html` to draft Checklist Markdown in the browser while a
 structural projection and lint findings update beside it. Drafts are stored in
 that browser's local storage and can be opened, copied, or downloaded without
-an account.
+an account. The source surface uses lightweight Checklist Markdown syntax
+highlighting while retaining a normal textarea for editing, selection, keyboard
+input, and file operations. Its palette comes from the same `theme.css` tokens
+as the other portal pages.
 
 Editing any identity-bearing row field marks the draft's IDs as stale without
 changing the text while the author is typing. Select `Regenerate IDs` to send
@@ -143,12 +146,17 @@ endpoint accepts at most 2 MB, logs only request byte and row counts, and does
 not import the checklist or create runtime rows.
 
 The `Predicates` tab projects every procedure as a box. After exact IDs are
-current, drag a box's green connector onto another box, enter a predicate token,
-and select `Add to Markdown`. The connection is not separate graph state: it
-writes `- <PredicateToken> <TargetSlugId>` into the source procedure's canonical
-`Relationships` block. Existing operational relationships are drawn and can be
-removed from the same inspector. Slug/address lineage remains in Markdown but
-is intentionally hidden from the operational canvas.
+current, drag a box's green connector onto another box. The inspector opens
+above the canvas and offers the same canonical Subject, Relation, Type, and
+Object slots as the runner's relationship editor. Completing all four slots
+builds the token; a text field remains available for registered extension
+predicates. Select `Add to Markdown` to write
+`- <PredicateToken> <TargetSlugId>` into the source procedure's canonical
+`Relationships` block. Existing operational relationships are subdued until
+selected; selection emphasizes the arrow, its source/target boxes, and the
+inspector record. Relationships can be removed from the inspector. Slug/address
+lineage remains in Markdown but is intentionally hidden from the operational
+canvas.
 
 Sign-in is optional for drafting and exact-ID formatting. It is required before
 `Send to Checklist Assistant` can import the formatted Markdown into the
