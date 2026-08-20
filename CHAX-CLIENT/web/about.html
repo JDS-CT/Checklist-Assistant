@@ -1,75 +1,242 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <title>About CVMewt Inc.</title>
-  <link rel="stylesheet" href="theme.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>About Checklist Assistant | CVMewt</title>
+  <link rel="stylesheet" href="theme.css?v=20260820-nav1">
   <style>
     body {
-      margin: 0;
       min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem;
+      padding: 18px;
       background: var(--page-gradient);
     }
-    .card {
-      max-width: 820px;
-      width: 100%;
-      background: var(--panel-glass);
-      border: 1px solid var(--border-soft);
+    .top-shell {
+      margin-bottom: 16px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      border: 1px solid var(--border);
       border-radius: 16px;
-      box-shadow: var(--shadow-strong);
-      padding: 24px;
+      background: var(--panel-glass-strong);
+      box-shadow: var(--shadow);
     }
-    h1 { margin: 0 0 8px 0; font-size: 2rem; letter-spacing: -0.01em; }
-    h2 { margin: 1.2rem 0 0.4rem 0; font-size: 1.15rem; color: var(--text-strong); }
-    p { margin: 0.35rem 0; color: var(--muted-strong); line-height: 1.5; }
-    ul { margin: 0.25rem 0 0.6rem 1.1rem; color: var(--muted-strong); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem; }
-    .tile { padding: 0.9rem; border-radius: 12px; border: 1px solid var(--border-soft); background: var(--panel); }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 10px; border: 1px solid var(--border-soft); color: var(--text-strong); font-size: 12px; }
-    .logo { height: 52px; filter: invert(1) brightness(1.1) contrast(1.05); }
-    a { color: var(--accent-cool); }
+    .top-shell strong { white-space: nowrap; }
+    .card {
+      width: min(1040px, 100%);
+      margin: 0 auto;
+      padding: clamp(1.3rem, 3vw, 2.4rem);
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      background: var(--panel-glass);
+      box-shadow: var(--shadow-strong);
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    .eyebrow {
+      margin: 0 0 0.45rem;
+      color: var(--good);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      letter-spacing: -0.045em;
+    }
+    h2 {
+      margin: 1.8rem 0 0.5rem;
+      font-size: 1.25rem;
+    }
+    h3 {
+      margin: 0 0 0.4rem;
+      font-size: 1rem;
+    }
+    p,
+    li {
+      color: var(--muted-strong);
+      line-height: 1.62;
+    }
+    .lead {
+      max-width: 48rem;
+      margin: 0.75rem 0 0;
+      font-size: 1.08rem;
+    }
+    .status-stack {
+      display: grid;
+      justify-items: end;
+      gap: 0.45rem;
+    }
+    .badge {
+      display: inline-flex;
+      padding: 0.35rem 0.65rem;
+      border: 1px solid rgba(120, 198, 255, 0.42);
+      border-radius: 999px;
+      color: var(--accent-cool);
+      background: rgba(120, 198, 255, 0.08);
+      font-size: 0.7rem;
+      font-weight: 750;
+    }
+    .principle {
+      margin: 1.3rem 0 0;
+      padding: 0.9rem 1rem;
+      border-left: 3px solid var(--accent-cool);
+      border-radius: 0 10px 10px 0;
+      color: var(--text-strong);
+      background: var(--panel-strong);
+      font-size: 1rem;
+    }
+    .grid {
+      margin-top: 1rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 0.85rem;
+    }
+    .tile {
+      padding: 1rem;
+      border: 1px solid var(--border-soft);
+      border-radius: 13px;
+      background: var(--panel);
+    }
+    .tile.custom {
+      border-color: rgba(120, 198, 255, 0.5);
+      background: linear-gradient(180deg, rgba(120, 198, 255, 0.09), var(--panel));
+    }
+    ul {
+      margin: 0.45rem 0 0;
+      padding-left: 1.15rem;
+    }
+    .actions {
+      margin-top: 1.4rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+    .action {
+      min-height: 2.5rem;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 0.85rem;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      color: var(--text-strong);
+      background: var(--panel-strong);
+      font-weight: 700;
+    }
+    .action.primary {
+      border-color: transparent;
+      color: var(--accent-cool-ink);
+      background: linear-gradient(135deg, var(--accent-cool), var(--accent-cool-strong));
+    }
+    .company {
+      margin-top: 1.8rem;
+      padding-top: 1.2rem;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 1rem;
+      align-items: center;
+      border-top: 1px solid var(--border-soft);
+    }
+    .company img {
+      width: 4.2rem;
+      filter: invert(1) brightness(1.1) contrast(1.05);
+    }
+    .company p { margin: 0.2rem 0 0; }
+    .legal-note {
+      margin-top: 1.2rem;
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+    @media (max-width: 820px) {
+      .top-shell {
+        align-items: stretch;
+        flex-direction: column;
+      }
+      .hero { grid-template-columns: 1fr; }
+      .status-stack { justify-items: start; }
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div style="display:flex; align-items:center; gap:14px; margin-bottom:12px;">
-      <img class="logo" src="cvmewt-logo_0.1.7.svg" alt="CVMewt logo">
+  <header class="top-shell">
+    <nav class="chax-nav" aria-label="Checklist Assistant navigation">
+      <a href="index.html">Home</a>
+      <a href="authoring.html">Author</a>
+      <a href="checklist_assistant.html">Run</a>
+      <a href="portal_help.html">Docs</a>
+      <a href="authoring.html#plans">Plans</a>
+      <a href="portal_settings.html">Settings</a>
+      <a class="active" href="about.html" aria-current="page">About</a>
+    </nav>
+    <strong>About Checklist Assistant</strong>
+  </header>
+
+  <main class="card">
+    <section class="hero">
       <div>
-        <h1>CVMewt Inc. <span class="badge">CT Domestic Corporation</span></h1>
-        <p>Founded 2025 · Incorporated in Connecticut</p>
+        <p class="eyebrow">Procedures for humans, software, and equipment</p>
+        <h1>Checklist Assistant<span aria-label="trademark">™</span></h1>
+        <p class="lead">A patent-pending, local-first procedural execution and SOP engine. It gives checklist rows stable identities, structured state, relationships, validation, execution, and portable reports without making the cloud a prerequisite.</p>
       </div>
-    </div>
+      <div class="status-stack" aria-label="Project status">
+        <span class="badge">Patent pending</span>
+        <span class="badge">Open reference implementation</span>
+        <span class="badge">Custom deployments active</span>
+      </div>
+    </section>
 
-    <h2>Pronunciation</h2>
-    <p><strong>Simple:</strong> “C” (the letter) · “V” (the letter) · “mewt” (rhymes with mute/newt)</p>
-    <p><strong>IPA:</strong> /ˈsiː ˈviː mjuːt/</p>
+    <p class="principle">Cloud-portable, not cloud-dependent. Open enough that an organization can continue independently; useful enough that CVMewt remains the natural implementation and consulting partner.</p>
 
-    <h2>What we do</h2>
-    <p>Scientific and technical consulting services; research and software development.</p>
-    <p>Primary industry classification: NAICS 541690 (Other Scientific and Technical Consulting Services).</p>
-
+    <h2>One framework, several ways to use it</h2>
     <div class="grid">
-      <div class="tile">
-        <h3>Incorporation</h3>
-        <p>Certificate of Incorporation (CT SOS Filing #0014031419)</p>
-        <p>Filed: Dec 3, 2025 (Secretary of the State of Connecticut)</p>
-      </div>
-      <div class="tile">
-        <h3>Trade Name</h3>
-        <p>“CVMewt” trade name on file with the Town of Colchester, CT</p>
-        <p>Recorded: Dec 5, 2025 · Expires: Dec 5, 2030</p>
-      </div>
-      <div class="tile">
-        <h3>Registered Agent</h3>
-        <p>Joshua Smith (Connecticut)</p>
-      </div>
+      <article class="tile">
+        <h3>Open foundation</h3>
+        <p>The C++ reference implementation is MIT licensed, the public specification is Apache-2.0 licensed, and the portable Checklist Markdown format can be authored and operated locally.</p>
+      </article>
+      <article class="tile">
+        <h3>Hosted convenience</h3>
+        <p>The public prototype demonstrates browser authoring, a shared server workflow, and reports. Durable multi-user accounts, ownership, synchronization, and managed automation remain planned work.</p>
+      </article>
+      <article class="tile custom" id="custom-delivery">
+        <h3>Custom / Enterprise / Edge</h3>
+        <p>Available now for individually scoped work:</p>
+        <ul>
+          <li>private local, LAN, offline, and air-gapped deployments;</li>
+          <li>private checklist asset packs and equipment integrations;</li>
+          <li>small Linux and embedded-class targets after device validation;</li>
+          <li>implementation, migration, training, support, and compatibility consulting.</li>
+        </ul>
+      </article>
     </div>
 
-    <p style="margin-top:1rem;">For project information or API access, use the main checklist assistant links on the home page.</p>
-  </div>
+    <h2>CVMewt's role</h2>
+    <p>CVMewt Inc. maintains the official Checklist Assistant project identity, public specification, and reference direction. Anyone sufficiently motivated can use the public licenses to build and operate the available implementation themselves. CVMewt's paid value is reducing the effort and risk through primary-maintainer expertise, custom implementation, integration, private asset-pack work, deployment, and ongoing support.</p>
+    <p>Custom local and offline deployments are already in active operational use. Client names, procedures, integrations, and private asset packs are intentionally not disclosed by this public site.</p>
+
+    <div class="actions">
+      <a class="action primary" href="authoring.html">Try the authoring workspace</a>
+      <a class="action" href="authoring.html#plans">Compare delivery paths</a>
+      <a class="action" href="https://github.com/JDS-CT/Checklist-Assistant">View the public source</a>
+    </div>
+
+    <section class="company">
+      <img src="cvmewt-logo_0.1.7.svg" alt="CVMewt logo">
+      <div>
+        <h2>CVMewt Inc.</h2>
+        <p>Scientific and technical consulting services; research and software development. Connecticut domestic corporation, founded in 2025.</p>
+      </div>
+    </section>
+
+    <p class="legal-note">Checklist Assistant™ is a project identity of CVMewt Inc. Certain techniques are patent pending. Public code, specification, trademark, and compatibility terms remain governed by their respective repository documents.</p>
+  </main>
 </body>
 </html>

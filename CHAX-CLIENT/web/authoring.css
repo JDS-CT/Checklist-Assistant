@@ -118,35 +118,6 @@ a:focus-visible {
   box-shadow: inset 0 -4px 9px rgba(0, 0, 0, 0.13);
 }
 
-.product-nav {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border-radius: 0.8rem;
-  background: var(--bg-soft);
-}
-
-.product-nav a,
-.product-nav .nav-link {
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  padding: 0.52rem 0.75rem;
-  border-radius: 0.6rem;
-  font-size: 0.82rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.product-nav a:hover,
-.product-nav .nav-link:hover,
-.product-nav .active {
-  background: var(--author-paper);
-  color: var(--author-green-dark);
-  box-shadow: var(--shadow);
-}
-
 .account-area {
   justify-self: end;
   display: flex;
@@ -964,7 +935,7 @@ a:focus-visible {
 .predicate-svg {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 3;
   width: 100%;
   height: 100%;
   overflow: visible;
@@ -1024,10 +995,11 @@ a:focus-visible {
 
 .predicate-nodes {
   position: relative;
-  z-index: 2;
+  z-index: auto;
   padding: 0.8rem;
   display: grid;
   gap: 0.8rem;
+  pointer-events: none;
 }
 
 .predicate-lane {
@@ -1038,6 +1010,8 @@ a:focus-visible {
 }
 
 .predicate-lane-header {
+  position: relative;
+  z-index: 4;
   margin-bottom: 0.55rem;
   display: flex;
   align-items: center;
@@ -1063,6 +1037,7 @@ a:focus-visible {
 
 .predicate-node {
   position: relative;
+  z-index: 4;
   min-width: 0;
   padding: 0.7rem 1.8rem 0.68rem 0.72rem;
   border: 1px solid var(--author-line-strong);
@@ -1070,6 +1045,7 @@ a:focus-visible {
   background: var(--author-paper);
   box-shadow: 0 5px 14px rgba(28, 41, 35, 0.07);
   transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+  pointer-events: auto;
 }
 
 .predicate-node:hover,
@@ -1158,6 +1134,7 @@ a:focus-visible {
   font-size: 0.68rem;
   transform: translateY(-50%);
   touch-action: none;
+  z-index: 5;
 }
 
 .predicate-connector:disabled {
@@ -1185,6 +1162,40 @@ a:focus-visible {
   cursor: pointer;
   font-size: 0.8rem;
   font-weight: 750;
+}
+
+.predicate-inspector > summary::before {
+  content: "";
+  width: 0;
+  height: 0;
+  flex: 0 0 auto;
+  border-top: 0.34rem solid transparent;
+  border-bottom: 0.34rem solid transparent;
+  border-left: 0.48rem solid var(--accent-cool);
+  filter: drop-shadow(0 0 4px rgba(120, 198, 255, 0.5));
+  transition: transform 140ms ease;
+}
+
+.predicate-inspector[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.predicate-inspector > summary::after {
+  content: "Expand";
+  margin-left: auto;
+  padding: 0.2rem 0.42rem;
+  border: 1px solid rgba(120, 198, 255, 0.42);
+  border-radius: 999px;
+  color: var(--accent-cool);
+  background: rgba(120, 198, 255, 0.08);
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.predicate-inspector[open] > summary::after {
+  content: "Collapse";
 }
 
 .predicate-inspector > summary small {
@@ -1401,7 +1412,7 @@ a:focus-visible {
 
 .plan-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: 0.7rem;
 }
 
@@ -1416,6 +1427,16 @@ a:focus-visible {
 .plan-card.current {
   border-color: var(--author-green);
   background: linear-gradient(180deg, var(--author-green-soft), var(--bg-soft));
+}
+
+.plan-card.available {
+  border-color: var(--accent-cool);
+  background: linear-gradient(180deg, rgba(120, 198, 255, 0.11), var(--bg-soft));
+}
+
+.plan-card.available .plan-label {
+  color: var(--accent-cool);
+  background: rgba(120, 198, 255, 0.1);
 }
 
 .plan-label {
@@ -1570,7 +1591,7 @@ a:focus-visible {
     grid-template-columns: 1fr auto;
   }
 
-  .product-nav {
+  .chax-nav {
     grid-column: 1 / -1;
     grid-row: 2;
     justify-content: center;
@@ -1617,7 +1638,7 @@ a:focus-visible {
     gap: 0.75rem;
   }
 
-  .product-nav {
+  .chax-nav {
     overflow-x: auto;
     justify-content: start;
   }

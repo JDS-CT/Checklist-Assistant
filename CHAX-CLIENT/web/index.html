@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <title>Checklist Assistant | Choose your workspace</title>
-  <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="theme.css?v=20260820-nav1" />
   <style>
     body {
       margin: 0;
@@ -216,7 +216,7 @@
       body {
         align-items: flex-start;
         overflow: auto;
-        padding-top: 6.5rem;
+        padding-top: 9rem;
       }
       .product-brand {
         right: 16px;
@@ -224,6 +224,11 @@
       .brand {
         position: static;
         margin-top: 1.5rem;
+      }
+    }
+    @media (max-width: 1100px) {
+      .chax-floating-nav {
+        top: 84px;
       }
     }
   </style>
@@ -236,6 +241,15 @@
       <span class="product-tagline">Procedures for humans and machines</span>
     </span>
   </div>
+  <nav class="chax-nav chax-floating-nav" aria-label="Checklist Assistant navigation">
+    <a class="active" href="index.html" aria-current="page">Home</a>
+    <a href="authoring.html">Author</a>
+    <a href="checklist_assistant.html">Run</a>
+    <a href="portal_help.html">Docs</a>
+    <a href="authoring.html#plans">Plans</a>
+    <a href="portal_settings.html">Settings</a>
+    <a href="about.html">About</a>
+  </nav>
   <div class="bg">
     <div class="bg-left">
       <div class="ghost ui" style="--x: -30px; --y: 10px;">● □ ■ ▢ ▣ ◊ ◇ ❖ ◄ ▪ ▫ ▭</div>

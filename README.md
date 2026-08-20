@@ -10,6 +10,9 @@ This public repository is the reference implementation source. It intentionally 
 - Static browser UI under `CHAX-CLIENT/web`.
 - Browser-first Checklist Markdown authoring with structural lint, exact-ID
   regeneration, syntax highlighting, and visual predicate relationship editing.
+- A compact shared portal navigation and product/about surface describing the
+  open local foundation, planned managed hosting, and available custom local,
+  offline, and edge deployment work without disclosing private client assets.
 - Markdown import/export for canonical checklist folders.
 - Transportable asset packs using `.chk`, `.7z`, or `.zip` archives; `.chk` is a normal 7-Zip archive with a Checklist Assistant extension.
 - Relationship and predicate evaluation for deterministic checklist status updates.
@@ -76,6 +79,14 @@ The built-in login is a bootstrap administrator flow, not Google/Microsoft
 social sign-in or multi-user isolation. The reviewed implementation boundary for
 an open external-identity prototype is in
 [docs/external_oidc_prototype.md](docs/external_oidc_prototype.md).
+
+The public UI distinguishes three delivery paths. Free browser/local authoring
+uses the open format and reference implementation. Managed multi-user hosting is
+planned. Individually scoped Custom / Enterprise / Edge implementation,
+integration, private asset-pack, local/LAN, and offline deployment work is an
+available CVMewt service today. Specific embedded devices are supported only
+after target validation; no generic ARM or Raspberry Pi build is claimed by the
+current x86-64 release process.
 
 ## Private Checklist Assets
 

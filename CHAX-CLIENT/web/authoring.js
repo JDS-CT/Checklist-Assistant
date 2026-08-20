@@ -832,6 +832,8 @@
   }
 
   function activatePanel(name) {
+    const supportedPanels = new Set(["structure", "predicates", "problems", "syntax", "plans"]);
+    if (!supportedPanels.has(name)) name = "structure";
     activePanelName = name;
     document.querySelectorAll("[data-panel]").forEach((panel) => {
       panel.classList.toggle("active", panel.dataset.panel === name);
@@ -841,6 +843,10 @@
       tab.classList.toggle("active", active);
       tab.setAttribute("aria-selected", active ? "true" : "false");
     });
+    const authorNav = document.querySelector('.chax-nav a[href="authoring.html"]');
+    const planNav = document.querySelector('.chax-nav [data-panel-target="plans"]');
+    authorNav?.classList.toggle("active", name !== "plans");
+    planNav?.classList.toggle("active", name === "plans");
     if (name === "predicates") schedulePredicateLines();
   }
 
@@ -1220,6 +1226,10 @@
     document.querySelectorAll("[data-panel-target]").forEach((control) => {
       control.addEventListener("click", () => activatePanel(control.dataset.panelTarget));
     });
+    window.addEventListener("hashchange", () => {
+      const requested = window.location.hash.slice(1);
+      if (requested) activatePanel(requested);
+    });
 
     for (const eventName of ["dragenter", "dragover"]) {
       refs.editorDropZone.addEventListener(eventName, (event) => {
@@ -1280,6 +1290,7 @@
     refs.editor.value = loadInitialDraft();
     bindEvents();
     renderAll();
+    if (window.location.hash) activatePanel(window.location.hash.slice(1));
     refreshAccount();
   }
 

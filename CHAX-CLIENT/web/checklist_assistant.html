@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Checklist Assistant Prototype 3</title>
-  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="theme.css?v=20260820-nav1">
   <style>
     body {
       margin: 0;
@@ -490,11 +490,15 @@
       </div>
     </div>
     <div class="bar bar-split">
-      <div class="links-row">
-        <span class="pill"><a href="portal_settings.html">Settings</a></span>
-        <span class="pill"><a href="index.html">Home</a></span>
-        <span class="pill"><a href="portal_help.html">Help</a></span>
-      </div>
+      <nav class="chax-nav" aria-label="Checklist Assistant navigation">
+        <a href="index.html">Home</a>
+        <a href="authoring.html">Author</a>
+        <a class="active" href="checklist_assistant.html" aria-current="page">Run</a>
+        <a href="portal_help.html">Docs</a>
+        <a href="authoring.html#plans">Plans</a>
+        <a href="portal_settings.html">Settings</a>
+        <a href="about.html">About</a>
+      </nav>
       <div class="top-controls">
         <span id="instanceStatus" class="note" title="Instance status">&#9679;</span>
         <label>Instance</label>

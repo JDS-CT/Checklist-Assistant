@@ -156,7 +156,18 @@ predicates. Select `Add to Markdown` to write
 selected; selection emphasizes the arrow, its source/target boxes, and the
 inspector record. Relationships can be removed from the inspector. Slug/address
 lineage remains in Markdown but is intentionally hidden from the operational
-canvas.
+canvas. Relationship paths are painted above section-lane backgrounds but below
+procedure cards, so routes remain visible without crossing the card contents.
+Use the colored Expand/Collapse control on the inspector summary to reclaim
+vertical canvas space.
+
+The compact navigation uses the same order across the primary UI pages: Home,
+Author, Run, Docs, Plans, Settings, and About. `Plans` opens a three-path
+comparison: free browser/local authoring, planned managed hosting, and available
+custom local/offline/edge delivery. Custom delivery is individually scoped and
+may include private asset packs, integrations, or air-gapped operation. A named
+embedded target is not considered supported until its build, dependencies,
+resource envelope, and interfaces are validated.
 
 Sign-in is optional for drafting and exact-ID formatting. It is required before
 `Send to Checklist Assistant` can import the formatted Markdown into the

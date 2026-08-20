@@ -32,7 +32,9 @@
   feedback. The first follow-up added a collapsible horizontal inspector, the
   canonical four-slot predicate builder, subdued/unselected and emphasized/
   selected relationships, selected endpoint emphasis, shared-theme styling,
-  and browser-tested drag-to-Markdown behavior. Remaining work: add a keyboard
+  and browser-tested drag-to-Markdown behavior. The next pass placed relationship
+  routes above lane backgrounds but below procedure cards and added an explicit
+  colored Expand/Collapse cue to the inspector. Remaining work: add a keyboard
   connection path, edit/replace for existing predicate tokens, large-checklist
   pan/zoom or focused subgraphs, and unresolved/external target handling.
 - [p2][T-PUB-0115] Consolidate the canonical predicate token option/schema code
@@ -42,6 +44,10 @@
 - [p2][T-PUB-0116] Add a persisted shared-theme selector if multiple themes are
   retained. Authoring now consumes `theme.css` variables and matches the normal
   portal palette; there is not yet a cross-page theme-preference controller.
+- [p2][T-PUB-0117] Keep the compact shared navigation component and link order
+  consistent across Home, Author, Run, Docs, Plans, Settings, and About as new
+  public UI surfaces are added. The first pass now uses one `theme.css`
+  component on all six primary pages.
 
 ## p3 Security And Hosting
 
@@ -80,3 +86,7 @@
 
 - [p4][T-PUB-0300] Expand public contributor guidance as outside contributions arrive.
 - [p4][T-PUB-0301] Add issue templates after the first real feedback cycle.
+- [p4][T-PUB-0302] Validate and document specific ARM/embedded target profiles
+  before naming individual devices as supported. Custom delivery may target
+  small Linux or embedded-class hardware, but each toolchain, dependency set,
+  resource envelope, and equipment interface requires its own verification.

@@ -170,3 +170,70 @@ a {
 code {
   font-family: var(--font-mono);
 }
+
+/* Compact product navigation shared by the landing, authoring, runner, help,
+   settings, and about surfaces. Keep the link order identical on every page. */
+.chax-nav {
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.16rem;
+  padding: 0.24rem;
+  overflow-x: auto;
+  border: 1px solid var(--border-ghost);
+  border-radius: 0.8rem;
+  background: var(--bg-soft);
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+
+.chax-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.chax-nav a,
+.chax-nav button {
+  min-height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0.58rem;
+  padding: 0.42rem 0.62rem;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  font: 650 0.75rem var(--font-sans);
+  text-decoration: none;
+}
+
+.chax-nav a:hover,
+.chax-nav button:hover,
+.chax-nav .active {
+  color: var(--text-strong);
+  background: var(--panel-strong);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.22);
+}
+
+.chax-nav .active {
+  color: var(--accent-cool);
+}
+
+.chax-floating-nav {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 8;
+  transform: translateX(-50%);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(10px);
+}
+
+@media (max-width: 900px) {
+  .chax-floating-nav {
+    right: 16px;
+    left: 16px;
+    justify-content: flex-start;
+    transform: none;
+  }
+}

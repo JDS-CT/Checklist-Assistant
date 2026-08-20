@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark light">
   <title>Checklist Authoring Studio | Checklist Assistant</title>
-  <link rel="stylesheet" href="theme.css">
-  <link rel="stylesheet" href="authoring.css?v=20260820-ui2">
+  <link rel="stylesheet" href="theme.css?v=20260820-nav1">
+  <link rel="stylesheet" href="authoring.css?v=20260820-ui3">
 </head>
 <body class="authoring-body">
   <header class="app-header">
@@ -18,11 +18,14 @@
       </span>
     </a>
 
-    <nav class="product-nav" aria-label="Product navigation">
-      <a class="active" href="authoring.html">Author</a>
+    <nav class="chax-nav" aria-label="Checklist Assistant navigation">
+      <a href="index.html">Home</a>
+      <a class="active" href="authoring.html" aria-current="page">Author</a>
       <a href="checklist_assistant.html">Run</a>
       <a href="portal_help.html">Docs</a>
-      <button class="nav-link" type="button" data-panel-target="plans">Free vs. hosted</button>
+      <a href="#plans" data-panel-target="plans">Plans</a>
+      <a href="portal_settings.html">Settings</a>
+      <a href="about.html">About</a>
     </nav>
 
     <div class="account-area">
@@ -130,7 +133,7 @@
           Problems <span id="problemCount">0</span>
         </button>
         <button class="preview-tab" type="button" role="tab" aria-selected="false" data-panel-target="syntax">Syntax</button>
-        <button class="preview-tab" type="button" role="tab" aria-selected="false" data-panel-target="plans">Free vs. hosted</button>
+        <button class="preview-tab" type="button" role="tab" aria-selected="false" data-panel-target="plans">Plans</button>
       </div>
 
       <div class="preview-content">
@@ -165,7 +168,7 @@
           <div class="predicate-workspace">
             <details class="predicate-inspector" id="predicateInspectorShell">
               <summary>
-                <span>Relationship inspector</span>
+                <span class="inspector-summary-title">Relationship inspector</span>
                 <small>Open builder and relationship list</small>
               </summary>
               <div class="predicate-inspector-body" id="predicateInspector">
@@ -208,9 +211,9 @@ Confirm the area is ready for the planned task.
 
         <section class="preview-panel" id="plansPanel" data-panel="plans" role="tabpanel">
           <div class="panel-lead">
-            <p class="eyebrow">Same authoring language, different convenience</p>
-            <h3>Authoring stays open</h3>
-            <p>Accounts add durable storage and workflow. They do not make the Markdown language usable.</p>
+            <p class="eyebrow">One portable format, three delivery paths</p>
+            <h3>Open authoring, managed convenience, custom deployment</h3>
+            <p>The public source and specification remain usable without CVMewt. Hosted accounts add convenience; Custom adds implementation, integration, and deployment support.</p>
           </div>
           <div class="plan-grid">
             <article class="plan-card current">
@@ -238,8 +241,21 @@ Confirm the area is ready for the planned task.
               </ul>
               <button class="secondary-button" id="planSignInButton" type="button">Sign in to prototype</button>
             </article>
+            <article class="plan-card available">
+              <span class="plan-label">Enterprise / Edge</span>
+              <h4>Custom</h4>
+              <strong>Available now</strong>
+              <ul>
+                <li>Private local or LAN deployments</li>
+                <li>Offline and air-gapped operation</li>
+                <li>Private asset packs and integrations</li>
+                <li>Edge-class Linux targets, validated per device</li>
+                <li>CVMewt implementation, consulting, and support</li>
+              </ul>
+              <a class="secondary-button" href="about.html#custom-delivery">How custom delivery works</a>
+            </article>
           </div>
-          <p class="prototype-note">The current experimental server has one administrative account and is not yet a multi-tenant hosted product.</p>
+          <p class="prototype-note">Hosted multi-user service is planned. Custom local and offline deployments are already in active operational use; specific client implementations and asset packs remain private.</p>
         </section>
       </div>
     </section>
@@ -259,7 +275,7 @@ Confirm the area is ready for the planned task.
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="authoring_model.js?v=20260820-ui2"></script>
-  <script src="authoring.js?v=20260820-ui2"></script>
+  <script src="authoring_model.js?v=20260820-ui3"></script>
+  <script src="authoring.js?v=20260820-ui3"></script>
 </body>
 </html>
