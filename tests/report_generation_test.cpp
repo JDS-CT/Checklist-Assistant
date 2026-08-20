@@ -159,6 +159,23 @@ int main() {
 
     const std::string instance_id = "INSTINSTANCE0001";
 
+    // Missing template roots are read-only inputs, not output directories.
+    {
+      current_step = "missing template root";
+      const std::string checklist = "default-without-template-root";
+      const auto missing_templates_root = tmp_root / "immutable-release" / "templates";
+      auto slugs = BuildSlugs(checklist, instance_id);
+      const auto report = core::GenerateHtmlReport(
+          core::HtmlReportConfig{reports_root, missing_templates_root}, checklist, instance_id,
+          "instance||" + instance_id, slugs);
+      Assert(std::filesystem::exists(report.output_path),
+             "Default HTML report should be written when the template root is absent");
+      Assert(!report.template_used, "Missing template root should use the default HTML template");
+      Assert(!std::filesystem::exists(missing_templates_root),
+             "Report generation must not create an optional template input directory");
+      RecordStep(current_step, true, "default report used without template-directory write");
+    }
+
     // Template 1: auto tables only (default behavior).
     {
       current_step = "auto tables";

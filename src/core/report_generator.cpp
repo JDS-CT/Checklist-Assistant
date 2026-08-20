@@ -164,7 +164,6 @@ ReportOutputPaths PrepareReportOutputPaths(const TexReportConfig& config,
                              : config.templates_root;
 
   fs::create_directories(paths.reports_root);
-  fs::create_directories(paths.templates_root);
 
   const std::string basename = paths.safe_instance + "_" + paths.safe_timestamp;
   paths.output_dir = paths.reports_root / basename;
