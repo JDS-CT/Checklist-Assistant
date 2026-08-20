@@ -126,6 +126,28 @@ Core authoring rules:
 
 Start new checklists with a metadata row in section `_meta`, procedure `Checklist metadata`, and instructions that explain scope, intended operator, required assets, and known limits.
 
+### Browser Authoring Workspace
+
+Open `/ui/authoring.html` to draft Checklist Markdown in the browser while a
+structural projection and lint findings update beside it. Drafts are stored in
+that browser's local storage and can be opened, copied, or downloaded without
+an account.
+
+Editing any identity-bearing row field marks the draft's IDs as stale without
+changing the text while the author is typing. Select `Regenerate IDs` to send
+the current Markdown through `POST /api/v1/authoring/inspect`. That public,
+non-persisting endpoint runs the same C++ parser, Slug ID implementation, and
+canonical Markdown exporter used by Checklist Assistant, then rewrites the
+editor with exact source identity lines under `#### Relationships`. The
+endpoint accepts at most 2 MB, logs only request byte and row counts, and does
+not import the checklist or create runtime rows.
+
+Sign-in is optional for drafting and exact-ID formatting. It is required before
+`Send to Checklist Assistant` can import the formatted Markdown into the
+current server. The current hosted prototype is not yet a multi-tenant account
+system: do not treat its server checklist catalog as private or owner-isolated
+until the authorization work in `TODO.md` is complete.
+
 ### Composed Prefill
 
 Use existing predicates to keep lookup data with the row that owns it. For example, an upstream row can write a compact selector into a target row; the target row can then use a self-prefill relationship and its own CSV to derive its `result`, `status`, or `comment`. This is a normal predicate chain, not a separate target-traversal feature.

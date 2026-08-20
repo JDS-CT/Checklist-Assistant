@@ -1,0 +1,60 @@
+const assert = require("assert");
+const {
+  parseChecklistMarkdown,
+  starterMarkdown,
+} = require("../CHAX-CLIENT/web/authoring_model.js");
+
+function findingCodes(result) {
+  return new Set(result.findings.map((finding) => finding.code));
+}
+
+function runTests() {
+  const starter = parseChecklistMarkdown(starterMarkdown("simple", "2026-08-20"));
+  assert.strictEqual(starter.valid, true, "Simple starter should pass browser structure checks");
+  assert.strictEqual(starter.checklist, "equipment-readiness");
+  assert.strictEqual(starter.stats.sections, 2);
+  assert.strictEqual(starter.stats.procedures, 3);
+  assert.strictEqual(starter.procedures[1].fields.Action, "Inspect work area");
+  assert.strictEqual(starter.procedures[1].instructions.includes("clear"), true);
+
+  const wrongOrder = parseChecklistMarkdown(
+    "# Checklist: wrong-order\n\n" +
+      "## Section: Review\n\n" +
+      "### Procedure: Field order\n" +
+      "- Spec: Ready\n" +
+      "- Action: Inspect item\n" +
+      "- Result:\n" +
+      "- Status:\n" +
+      "- Comment:\n\n" +
+      "#### Instructions\nInspect the item.\n\n" +
+      "#### Relationships\n"
+  );
+  assert.strictEqual(wrongOrder.valid, false);
+  assert(findingCodes(wrongOrder).has("FIELD_ORDER"), "Wrong field order should be reported");
+
+  const longProcedure = starterMarkdown("blank", "2026-08-20").replace(
+    "### Procedure: Checklist metadata",
+    "### Procedure: This procedure name is longer than thirty two characters"
+  );
+  const longResult = parseChecklistMarkdown(longProcedure);
+  assert(findingCodes(longResult).has("PROCEDURE_TOO_LONG"));
+
+  const tabResult = parseChecklistMarkdown(starterMarkdown("blank", "2026-08-20") + "\n\t");
+  assert(findingCodes(tabResult).has("TAB_CHARACTER"));
+
+  const noRelationships = parseChecklistMarkdown(
+    starterMarkdown("blank", "2026-08-20").replace("\n#### Relationships\n", "\n")
+  );
+  assert.strictEqual(noRelationships.valid, true, "Relationships omission is an authoring warning");
+  assert(findingCodes(noRelationships).has("MISSING_RELATIONSHIPS"));
+
+  const mismatch = parseChecklistMarkdown(
+    starterMarkdown("blank", "2026-08-20").replace("Checklist: new-checklist", "Checklist: another-name")
+  );
+  assert.strictEqual(mismatch.valid, false);
+  assert(findingCodes(mismatch).has("FRONT_MATTER_MISMATCH"));
+
+  console.log("authoring_model_test ok");
+}
+
+runTests();

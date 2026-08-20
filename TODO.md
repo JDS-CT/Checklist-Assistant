@@ -12,12 +12,46 @@
 - [p2][T-PUB-0101] Add richer generic `.chk` downloadable examples after reviewing each pack for public-safe content.
 - [p2][T-PUB-0102] Decide whether the optional VUI/Whisper client should live in this repository later or in a companion repository.
 
+## p2 Authoring Studio Follow-Up
+
+- [p2][T-PUB-0110] Add browser automation for the authoring studio's edit,
+  lint, Regenerate IDs, canonical rewrite, signed-in import, runner-open, and
+  report path. Assert that an in-flight formatting response never overwrites
+  newer typing.
+- [p2][T-PUB-0111] Decide whether to compile the canonical parser, exporter, and
+  XXH3 Slug ID implementation to WebAssembly so exact formatting can remain
+  fully local/offline. Until then, make the public non-persisting formatter
+  boundary conspicuous and keep its request-content logging disabled.
+- [p2][T-PUB-0112] Add local validation and import/export for saved instance
+  JSONL so anonymous users can retain their own run data as browser files
+  without creating server-side state.
+- [p2][T-PUB-0113] After owner/share authorization is enforced, replace the
+  experimental global signed-in checklist dropdown with an entity-scoped
+  saved-checklist catalog and explicit public/shared views.
+
 ## p3 Security And Hosting
 
 - [p3][T-PUB-0200] Production hosted/LAN security remains a follow-up. The
   documented public-data-only experimental boundary permits isolated Linux
   trials, but broader hosting still needs reviewed CSRF/CORS behavior, audit
   logging, rate limiting, backup/restore, and checklist-pack trust controls.
+- [p3][T-PUB-0201] Add an explicit anonymous browser-only mode for reviewed
+  public checklists: local/transient instances, local JSONL file/paste validation,
+  and client-generated downloadable HTML/JSONL without server writes.
+- [p3][T-PUB-0202] Make authentication state authoritative in the UI. Anonymous
+  controls must say when work is local and transient; server persistence,
+  server-side reports, imports, API access, and automation must require login.
+- [p3][T-PUB-0203] Add multi-user accounts and enforce owner or explicit-share
+  authorization on every persisted instance, report, import, list, read, and
+  mutation route before multi-user hosting is considered supported.
+- [p3][T-PUB-0204] Add a provider-neutral external-identity link keyed by
+  immutable issuer/subject identifiers. Treat Microsoft/Google email and display
+  names as mutable display fields, never authorization keys.
+- [p3][T-PUB-0205] Document and test hosted writable-path configuration,
+  including a persistent `CHAX_REPORTS_ROOT` outside an immutable release tree.
+- [p3][T-PUB-0206] Replace the desktop-only report-folder action in hosted mode
+  with authenticated report listing/download using opaque IDs, path-boundary
+  validation, and owner/share authorization.
 
 ## p4 Project Hygiene
 

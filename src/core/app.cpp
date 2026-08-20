@@ -55,6 +55,8 @@ const std::vector<DemoCommand> kCommandCatalog = {
     {"GET", "/api/v1/hello", "Send a greeting back. Optional query parameter 'name'."},
     {"POST", "/api/v1/echo", "Echo the provided payload for integration smoke tests."},
     {"GET", "/api/v1/checklists", "List available checklists in the runtime store."},
+    {"POST", "/api/v1/authoring/inspect",
+     "Parse Checklist Markdown and return exact IDs without persisting it."},
     {"DELETE", "/api/v1/checklists/<checklist>", "Delete a checklist, its instances, and history."},
     {"DELETE", "/api/v1/checklists/<checklist>/instances/<instance_id>",
      "Delete a single checklist instance (rows + history)."},
@@ -3496,6 +3498,58 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
     return OkResponse(json{{"received", request.body}});
   };
 
+  auto handle_authoring_inspect = [](const platform::HttpRequest& request) {
+    constexpr std::size_t kMaxAuthoringBytes = 2 * 1024 * 1024;
+    if (request.body.empty()) {
+      return ErrorResponse("INVALID_FIELD", "Request body must contain Markdown content.", {}, 400);
+    }
+    if (request.body.size() > kMaxAuthoringBytes) {
+      return ErrorResponse("PAYLOAD_TOO_LARGE", "Authoring Markdown exceeds the 2 MB limit.",
+                           json{{"max_bytes", kMaxAuthoringBytes}}, 413);
+    }
+
+    const std::string instance_principal =
+        GetQueryParam(request, "instance_principal", "template||default");
+    try {
+      core::markdown::ParsedChecklist parsed;
+      {
+        // The anonymous formatter returns parser errors to the caller but must
+        // not retain authored relationship fragments in the server log.
+        core::logging::ScopedLogSilence silence;
+        parsed = core::markdown::ParseChecklistMarkdown("", request.body);
+      }
+      AssignImportOrder(parsed.slugs);
+      const std::string instance_id = core::ComputeInstanceId(instance_principal);
+      const std::string formatted_markdown = core::markdown::ExportChecklistMarkdown(
+          parsed.checklist, parsed.slugs, parsed.template_relationships,
+          core::markdown::RelationshipExportMode::kTemplate,
+          core::markdown::RelationshipIdentityFormat::kId);
+      json rows = json::array();
+      for (const auto& slug : parsed.slugs) {
+        rows.push_back({{"order", slug.address_order},
+                        {"checklist", slug.checklist},
+                        {"section", slug.section},
+                        {"procedure", slug.procedure},
+                        {"action", slug.action},
+                        {"spec", slug.spec},
+                        {"instructions", slug.instructions},
+                        {"slug_id", slug.slug_id},
+                        {"instance_id", instance_id},
+                        {"address_id", core::ComposeAddressId(slug.slug_id, instance_id)}});
+      }
+      LogInfo("POST /api/v1/authoring/inspect bytes=" + std::to_string(request.body.size()) +
+              " rows=" + std::to_string(rows.size()));
+      return OkResponse(json{{"checklist", parsed.checklist},
+                             {"instance_id", instance_id},
+                             {"rows", rows},
+                             {"markdown", formatted_markdown},
+                             {"persisted", false}},
+                        200, BuildUnicodeWarnings(parsed));
+    } catch (const std::exception& ex) {
+      return ErrorResponse("INVALID_FIELD", ex.what(), {}, 400);
+    }
+  };
+
   auto handle_checklists = [&store](const platform::HttpRequest&) {
     const auto names = store.ListChecklists();
     LogInfo("GET /api/v1/checklists");
@@ -6394,6 +6448,8 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
 
   server.AddHandler(platform::HttpMethod::kGet, "/api/v1/health", handle_health);
   server.AddHandler(platform::HttpMethod::kPost, "/api/v1/admin/shutdown", handle_shutdown);
+  server.AddHandler(platform::HttpMethod::kPost, "/api/v1/authoring/inspect",
+                    handle_authoring_inspect);
   add_authed(platform::HttpMethod::kGet, "/api/v1/commands", handle_commands);
   add_authed(platform::HttpMethod::kGet, "/api/v1/hello", handle_hello);
   add_authed(platform::HttpMethod::kPost, "/api/v1/echo", handle_echo);
@@ -6471,6 +6527,8 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
   add_authed(platform::HttpMethod::kPost, "/api/echo", handle_echo);
   server.AddHandler(platform::HttpMethod::kOptions, "/api/echo", HandleCorsPreflight);
   server.AddHandler(platform::HttpMethod::kOptions, "/api/v1/checklists", HandleCorsPreflight);
+  server.AddHandler(platform::HttpMethod::kOptions, "/api/v1/authoring/inspect",
+                    HandleCorsPreflight);
   server.AddHandler(platform::HttpMethod::kOptions, "/api/v1/slugs", HandleCorsPreflight);
   server.AddHandler(platform::HttpMethod::kOptions, R"(/api/v1/slugs/.*)", HandleCorsPreflight);
   server.AddHandler(platform::HttpMethod::kOptions, "/api/v1/visualizations/graph",

@@ -227,6 +227,86 @@ int main() {
     const std::map<std::string, std::string> auth_headers{
         {"Authorization", "Bearer " + server.AccessToken()}};
 
+    // Public authoring inspection uses the authoritative parser and ID
+    // implementation without writing to the runtime store.
+    current_step = "public authoring inspect";
+    const std::string inspect_markdown =
+        "# Checklist: authoring-inspect\n\n"
+        "## Section: _meta\n\n"
+        "### Procedure: Checklist metadata\n"
+        "- Action: Define inspect scope\n"
+        "- Spec: Scope documented\n"
+        "- Result:\n"
+        "- Status:\n"
+        "- Comment:\n\n"
+        "#### Instructions\n"
+        "Exercise the public non-persisting authoring parser.\n\n"
+        "#### Relationships\n";
+    const auto inspect_response = client.Post(
+        "/api/v1/authoring/inspect", inspect_markdown,
+        {{"instance_principal", "template||default"}}, "text/markdown");
+    Assert(inspect_response.status == 200,
+           "Unauthenticated authoring inspection should return 200");
+    const auto inspect_json =
+        nlohmann::json::parse(inspect_response.body, nullptr, /*allow_exceptions=*/false);
+    Assert(inspect_json.value("ok", false), "Authoring inspection should set ok=true");
+    const auto inspect_data = inspect_json.value("data", nlohmann::json::object());
+    const auto inspect_rows = inspect_data.value("rows", nlohmann::json::array());
+    Assert(inspect_rows.size() == 1, "Authoring inspection should return one parsed row");
+    const auto inspect_slug_id = core::ComputeSlugId(
+        "authoring-inspect", "_meta", "Checklist metadata", "Define inspect scope",
+        "Scope documented", "Exercise the public non-persisting authoring parser.");
+    Assert(inspect_rows[0].value("slug_id", "") == inspect_slug_id,
+           "Authoring inspection should return the exact core Slug ID");
+    const auto inspected_markdown = inspect_data.value("markdown", "");
+    Assert(inspected_markdown.find("- " + inspect_slug_id) != std::string::npos,
+           "Authoring inspection should return canonical Markdown with source Slug IDs");
+    auto edited_inspect_markdown = inspected_markdown;
+    const std::string original_action = "Define inspect scope";
+    const std::string edited_action = "Define revised scope";
+    const auto original_action_pos = edited_inspect_markdown.find(original_action);
+    Assert(original_action_pos != std::string::npos,
+           "Formatted authoring Markdown should retain the row action");
+    edited_inspect_markdown.replace(original_action_pos, original_action.size(), edited_action);
+    const auto edited_inspect_response = client.Post(
+        "/api/v1/authoring/inspect", edited_inspect_markdown,
+        {{"instance_principal", "template||default"}}, "text/markdown");
+    Assert(edited_inspect_response.status == 200,
+           "Authoring inspection should regenerate a stale source Slug ID");
+    const auto edited_inspect_json =
+        nlohmann::json::parse(edited_inspect_response.body, nullptr,
+                              /*allow_exceptions=*/false);
+    const auto edited_inspect_data =
+        edited_inspect_json.value("data", nlohmann::json::object());
+    const auto edited_inspect_rows =
+        edited_inspect_data.value("rows", nlohmann::json::array());
+    Assert(edited_inspect_rows.size() == 1,
+           "Edited authoring inspection should return one parsed row");
+    const auto edited_inspect_slug_id = core::ComputeSlugId(
+        "authoring-inspect", "_meta", "Checklist metadata", edited_action,
+        "Scope documented", "Exercise the public non-persisting authoring parser.");
+    Assert(edited_inspect_rows[0].value("slug_id", "") == edited_inspect_slug_id,
+           "Edited authoring inspection should calculate the new exact Slug ID");
+    const auto edited_formatted_markdown = edited_inspect_data.value("markdown", "");
+    Assert(edited_formatted_markdown.find("- " + edited_inspect_slug_id + "\n") !=
+               std::string::npos,
+           "Edited authoring Markdown should replace the stale source identity line");
+    Assert(edited_formatted_markdown.find("- slugPredecessor " + inspect_slug_id) !=
+               std::string::npos,
+           "Edited authoring Markdown should preserve the previous Slug ID as lineage");
+    Assert(inspect_data.value("persisted", true) == false,
+           "Authoring inspection must report persisted=false");
+    const auto inspect_catalog = client.Get("/api/v1/checklists", {}, auth_headers);
+    const auto inspect_catalog_json =
+        nlohmann::json::parse(inspect_catalog.body, nullptr, /*allow_exceptions=*/false);
+    Assert(inspect_catalog_json["data"].value("checklists", nlohmann::json::array()).empty(),
+           "Authoring inspection must not add a checklist to the runtime store");
+    const auto invalid_inspect = client.Post(
+        "/api/v1/authoring/inspect", "# Checklist: invalid-only\n", {}, "text/markdown");
+    Assert(invalid_inspect.status == 400,
+           "Invalid public authoring Markdown should return 400");
+    RecordStep(current_step, true, "exact IDs returned without persistence");
+
     // Create two slugs via the full creation contract.
     current_step = "create slugs";
     nlohmann::json create_payload{

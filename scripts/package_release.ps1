@@ -16,6 +16,10 @@ $ErrorActionPreference = "Stop"
 $script:RepoRoot = Split-Path -Parent $PSScriptRoot
 $script:WebFiles = @(
   "about.html",
+  "authoring.css",
+  "authoring.html",
+  "authoring.js",
+  "authoring_model.js",
   "checklist_assistant.html",
   "checklist_prototype_common.js",
   "cvmewt-logo_0.1.7.svg",
@@ -175,6 +179,7 @@ function Build-ManifestContent {
     "",
     "CHAX-CLIENT/web (static UI/OAuth assets):",
     "- index.html - home/landing page and OAuth launch; missing breaks the root redirect UI.",
+    "- authoring.html, authoring.css, authoring.js, authoring_model.js - public Markdown authoring workspace, local linter, and exact-ID formatting client; missing breaks browser authoring.",
     "- checklist_assistant.html - main checklist UI; missing breaks the primary interface.",
     "- checklist_prototype_common.js - shared UI/OAuth/API logic; missing breaks login and data flow.",
     "- import_export.js - JSONL import/export helpers; missing disables import/export controls.",

@@ -17,6 +17,7 @@ using core::logging::LogLevel;
 
 std::atomic<LogLevel> g_log_level{LogLevel::kInfo};
 std::mutex g_log_mutex;
+thread_local unsigned int g_log_silence_depth = 0;
 
 std::string CurrentTimestamp() {
   const auto now = std::chrono::system_clock::now();
@@ -78,7 +79,18 @@ LogLevel GetLogLevel() { return g_log_level.load(); }
 
 bool IsDebugEnabled() { return GetLogLevel() == LogLevel::kDebug; }
 
+ScopedLogSilence::ScopedLogSilence() { ++g_log_silence_depth; }
+
+ScopedLogSilence::~ScopedLogSilence() {
+  if (g_log_silence_depth > 0) {
+    --g_log_silence_depth;
+  }
+}
+
 void Log(LogLevel level, const std::string& message) {
+  if (g_log_silence_depth > 0) {
+    return;
+  }
   const auto current_level = g_log_level.load();
   if (static_cast<int>(level) > static_cast<int>(current_level)) {
     return;

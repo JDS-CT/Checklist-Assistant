@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Checklist Authoring Studio | Checklist Assistant</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="authoring.css">
+</head>
+<body class="authoring-body">
+  <header class="app-header">
+    <a class="product-mark" href="index.html" aria-label="Checklist Assistant home">
+      <span class="product-glyph">CA</span>
+      <span>
+        <strong>Checklist Assistant</strong>
+        <small>Authoring Studio prototype</small>
+      </span>
+    </a>
+
+    <nav class="product-nav" aria-label="Product navigation">
+      <a class="active" href="authoring.html">Author</a>
+      <a href="checklist_assistant.html">Run</a>
+      <a href="portal_help.html">Docs</a>
+      <button class="nav-link" type="button" data-panel-target="plans">Free vs. hosted</button>
+    </nav>
+
+    <div class="account-area">
+      <span class="mode-badge" id="modeBadge">Local draft</span>
+      <button class="quiet-button" id="signInButton" type="button">Sign in to import</button>
+      <button class="quiet-button hidden" id="signOutButton" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <section class="workspace-intro">
+    <div>
+      <p class="eyebrow">Browser-first authoring</p>
+      <h1>Write the checklist. See the structure.</h1>
+      <p>Your draft autosaves in this browser. Regenerating exact IDs makes a non-persisting server formatting call; importing into Checklist Assistant requires sign-in.</p>
+    </div>
+    <div class="intro-state">
+      <span class="state-dot" aria-hidden="true"></span>
+      <div>
+        <strong>No sign-in required</strong>
+        <small>Draft recovery uses this browser only.</small>
+      </div>
+    </div>
+  </section>
+
+  <section class="project-bar" aria-label="Authoring controls">
+    <label class="compact-field starter-field">
+      <span>Start from</span>
+      <select id="starterSelect">
+        <option value="simple">Simple procedure</option>
+        <option value="review">Document review</option>
+        <option value="blank">Minimal blank</option>
+      </select>
+    </label>
+    <button class="tool-button" id="newDraftButton" type="button">New draft</button>
+    <label class="tool-button file-button">
+      Open Markdown
+      <input id="fileInput" type="file" accept=".md,.markdown,text/markdown,text/plain">
+    </label>
+    <button class="tool-button" id="downloadButton" type="button">Download .md</button>
+    <button class="tool-button" id="copyButton" type="button">Copy</button>
+    <button
+      class="tool-button needs-action"
+      id="verifyIdsButton"
+      type="button"
+      title="Regenerate the Slug IDs for rows changed since the last formatting pass."
+    >Regenerate IDs</button>
+
+    <span class="bar-divider" aria-hidden="true"></span>
+
+    <label class="compact-field server-field">
+      <span>Signed-in checklists</span>
+      <select id="serverChecklistSelect" disabled>
+        <option value="">Sign in to load from this server</option>
+      </select>
+    </label>
+    <button class="tool-button" id="loadServerButton" type="button" disabled>Load</button>
+  </section>
+
+  <main class="workspace-shell" id="workspaceShell">
+    <section class="workspace-pane editor-pane" aria-labelledby="editorTitle">
+      <div class="pane-header">
+        <div>
+          <p class="pane-kicker">Source</p>
+          <h2 id="editorTitle">checklist.md</h2>
+        </div>
+        <div class="editor-metrics" id="editorMetrics">0 lines</div>
+      </div>
+      <div class="editor-wrap" id="editorDropZone">
+        <pre class="line-numbers" id="lineNumbers" aria-hidden="true">1</pre>
+        <textarea
+          id="markdownEditor"
+          aria-label="Checklist Markdown editor"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          wrap="off"
+        ></textarea>
+        <div class="drop-message" id="dropMessage">Drop a Markdown file to open it</div>
+      </div>
+      <div class="editor-footer">
+        <span id="cursorPosition">Ln 1, Col 1</span>
+        <span>UTF-8</span>
+        <span>Checklist Markdown</span>
+      </div>
+    </section>
+
+    <section class="workspace-pane preview-pane" aria-labelledby="previewTitle">
+      <div class="pane-header preview-header">
+        <div>
+          <p class="pane-kicker">Checklist Assistant projection</p>
+          <h2 id="previewTitle">Structure and fields</h2>
+        </div>
+        <div class="validation-badge" id="validationBadge">Checking...</div>
+      </div>
+
+      <div class="preview-tabs" role="tablist" aria-label="Authoring preview">
+        <button class="preview-tab active" type="button" role="tab" aria-selected="true" data-panel-target="structure">Structure</button>
+        <button class="preview-tab" type="button" role="tab" aria-selected="false" data-panel-target="problems">
+          Problems <span id="problemCount">0</span>
+        </button>
+        <button class="preview-tab" type="button" role="tab" aria-selected="false" data-panel-target="syntax">Syntax</button>
+        <button class="preview-tab" type="button" role="tab" aria-selected="false" data-panel-target="plans">Free vs. hosted</button>
+      </div>
+
+      <div class="preview-content">
+        <section class="preview-panel active" id="structurePanel" data-panel="structure" role="tabpanel">
+          <div class="summary-strip" id="summaryStrip"></div>
+          <div class="structure-tree" id="structureTree"></div>
+        </section>
+
+        <section class="preview-panel" id="problemsPanel" data-panel="problems" role="tabpanel">
+          <div class="panel-lead">
+            <p class="eyebrow">Specification-oriented lint</p>
+            <h3>Problems in this draft</h3>
+            <p>The browser checker mirrors the canonical authoring shape. Regenerate IDs to run the authoritative C++ parse and rewrite the Markdown canonically without importing it.</p>
+          </div>
+          <div class="problem-list" id="problemList"></div>
+        </section>
+
+        <section class="preview-panel" id="syntaxPanel" data-panel="syntax" role="tabpanel">
+          <div class="panel-lead">
+            <p class="eyebrow">Canonical shape</p>
+            <h3>One row, in the required order</h3>
+            <p>The short fields identify the row. Put operational detail in Instructions.</p>
+          </div>
+          <pre class="syntax-example"><code>## Section: Readiness
+
+### Procedure: Work area condition
+- Action: Inspect work area
+- Spec: Clear and accessible
+- Result:
+- Status:
+- Comment:
+
+#### Instructions
+Confirm the area is ready for the planned task.
+
+#### Relationships</code></pre>
+          <div class="syntax-grid">
+            <article><strong>Procedure</strong><span>Noun-like work item, max 32 characters.</span></article>
+            <article><strong>Action</strong><span>Operator-facing verb phrase, max 32 characters.</span></article>
+            <article><strong>Spec</strong><span>Concise target or parseable expression, max 32 characters.</span></article>
+            <article><strong>Instructions</strong><span>Detailed SOP text, max 4096 characters.</span></article>
+          </div>
+        </section>
+
+        <section class="preview-panel" id="plansPanel" data-panel="plans" role="tabpanel">
+          <div class="panel-lead">
+            <p class="eyebrow">Same authoring language, different convenience</p>
+            <h3>Authoring stays open</h3>
+            <p>Accounts add durable storage and workflow. They do not make the Markdown language usable.</p>
+          </div>
+          <div class="plan-grid">
+            <article class="plan-card current">
+              <span class="plan-label">Browser</span>
+              <h4>Free</h4>
+              <strong>$0</strong>
+              <ul>
+                <li>Full checklist authoring</li>
+                <li>Live structure and lint</li>
+                <li>Exact server-equivalent Slug IDs</li>
+                <li>Open and download Markdown</li>
+                <li>Local draft recovery</li>
+              </ul>
+              <button class="primary-button" type="button" data-panel-target="structure">Keep authoring</button>
+            </article>
+            <article class="plan-card future">
+              <span class="plan-label">Account convenience</span>
+              <h4>Hosted</h4>
+              <strong>Planned</strong>
+              <ul>
+                <li>Durable saved checklists</li>
+                <li>Revision history and sync</li>
+                <li>Server reports and API access</li>
+                <li>Sharing and automation</li>
+              </ul>
+              <button class="secondary-button" id="planSignInButton" type="button">Sign in to prototype</button>
+            </article>
+          </div>
+          <p class="prototype-note">The current experimental server has one administrative account and is not yet a multi-tenant hosted product.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="action-footer">
+    <div class="save-state">
+      <span class="save-indicator" id="saveIndicator" aria-hidden="true"></span>
+      <span id="saveState">Saved in this browser</span>
+    </div>
+    <div class="footer-summary" id="footerSummary">Waiting for a checklist</div>
+    <div class="footer-actions">
+      <a class="secondary-button hidden" id="openRunnerLink" href="checklist_assistant.html">Open in runner</a>
+      <button class="primary-button" id="sendToAssistantButton" type="button" disabled>Send to Checklist Assistant</button>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="authoring_model.js"></script>
+  <script src="authoring.js"></script>
+</body>
+</html>
