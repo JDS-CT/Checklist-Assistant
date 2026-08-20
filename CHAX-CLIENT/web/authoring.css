@@ -942,6 +942,10 @@ a:focus-visible {
   pointer-events: none;
 }
 
+.predicate-svg.selection-active {
+  z-index: 5;
+}
+
 .predicate-edge {
   fill: none;
   stroke: var(--author-green);

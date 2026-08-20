@@ -156,10 +156,11 @@ predicates. Select `Add to Markdown` to write
 selected; selection emphasizes the arrow, its source/target boxes, and the
 inspector record. Relationships can be removed from the inspector. Slug/address
 lineage remains in Markdown but is intentionally hidden from the operational
-canvas. Relationship paths are painted above section-lane backgrounds but below
-procedure cards, so routes remain visible without crossing the card contents.
-Use the colored Expand/Collapse control on the inspector summary to reclaim
-vertical canvas space.
+canvas. Unselected relationship paths are painted above section-lane backgrounds
+but below procedure cards. Selecting a relationship lifts the route above the
+cards as well as brightening it, so a reverse or cross-lane connection cannot
+disappear behind the node layout. Use the colored Expand/Collapse control on the
+inspector summary to reclaim vertical canvas space.
 
 The compact navigation uses the same order across the primary UI pages: Home,
 Author, Run, Docs, Plans, Settings, and About. `Plans` opens a three-path

@@ -33,8 +33,9 @@
   canonical four-slot predicate builder, subdued/unselected and emphasized/
   selected relationships, selected endpoint emphasis, shared-theme styling,
   and browser-tested drag-to-Markdown behavior. The next pass placed relationship
-  routes above lane backgrounds but below procedure cards and added an explicit
-  colored Expand/Collapse cue to the inspector. Remaining work: add a keyboard
+  routes above lane backgrounds, lifted a selected route above procedure cards,
+  and added an explicit colored Expand/Collapse cue to the inspector. Remaining
+  work: add a keyboard
   connection path, edit/replace for existing predicate tokens, large-checklist
   pan/zoom or focused subgraphs, and unresolved/external target handling.
 - [p2][T-PUB-0115] Consolidate the canonical predicate token option/schema code

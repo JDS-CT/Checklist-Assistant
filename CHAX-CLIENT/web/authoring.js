@@ -383,7 +383,7 @@
       });
       refs.predicateSvg.append(hitPath);
     }
-    if (label) {
+    if (label && !selected) {
       const textNode = svgNode("text", {
         class: `predicate-edge-label${className ? ` ${className}` : ""}${selected ? " selected" : ""}`,
         x: (source.x + target.x) / 2,
@@ -397,6 +397,7 @@
   function renderPredicateLines() {
     predicateLayoutFrame = 0;
     if (activePanelName !== "predicates" || !refs.predicateCanvas.offsetWidth) return;
+    refs.predicateSvg.classList.toggle("selection-active", Boolean(selectedPredicateKey));
     refs.predicateSvg.replaceChildren();
     const definitions = svgNode("defs");
     for (const [id, color] of [
@@ -408,6 +409,7 @@
         id,
         markerWidth: 8,
         markerHeight: 8,
+        markerUnits: "userSpaceOnUse",
         refX: 7,
         refY: 3,
         orient: "auto",
