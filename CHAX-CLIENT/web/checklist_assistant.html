@@ -592,6 +592,7 @@
         <div class="bar" style="margin-top:8px; flex-wrap:wrap; gap:8px;">
           <button id="generateReportBtn" type="button" title="Generate LaTeX report for checklist+instance">Generate LaTeX</button>
           <button id="generateHtmlReportBtn" type="button" title="Generate HTML report for checklist+instance">Generate HTML</button>
+          <button class="secondary" id="downloadReportBtn" type="button" title="Download the last generated report from this server" disabled>Download report</button>
           <button class="secondary" id="openReportDirBtn" type="button" title="Open the last generated report folder">Open folder</button>
         </div>
         <div class="bar" style="margin-top:8px; flex-wrap:wrap; gap:8px;">
@@ -608,7 +609,7 @@
             <input type="checkbox" id="reportJsonlSlugOnly"> Slug-only IDs
           </label>
         </div>
-        <div class="note">Uses the selected checklist/instance above. Writes to checklists/&lt;pack&gt;/&lt;checklist&gt;/reports/&lt;instance_id&gt;_&lt;timestamp&gt;/&lt;checklist&gt;.(tex|html) on the server. Templates are optional for both formats.</div>
+        <div class="note">Uses the selected checklist/instance above. Writes beneath the server's configured reports directory; local defaults use checklists/&lt;pack&gt;/&lt;checklist&gt;/reports. Templates are optional for both formats.</div>
         <div class="note">JSONL sidecar uses address_id for row identity unless slug-only IDs are enabled; instance_id is omitted.</div>
         <div class="code-block" id="reportPath" style="font-size:11px; padding:6px;"></div>
         <div class="code-block" id="reportDir" style="font-size:11px; padding:6px;"></div>

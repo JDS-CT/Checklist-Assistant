@@ -29,6 +29,16 @@ void Assert(bool condition, const std::string& message) {
   }
 }
 
+std::string ReadFile(const std::filesystem::path& path) {
+  std::ifstream input(path, std::ios::binary);
+  if (!input) {
+    throw std::runtime_error("Unable to read test file: " + path.string());
+  }
+  std::ostringstream output;
+  output << input.rdbuf();
+  return output.str();
+}
+
 std::string SanitizeMessage(std::string value) {
   for (char& ch : value) {
     if (ch == '\n' || ch == '\r') {
@@ -1894,6 +1904,31 @@ int main() {
     Assert(!report_dir.empty(), "Report export should return a directory");
     Assert(std::filesystem::exists(report_path), "Report file should exist on disk");
     Assert(std::filesystem::exists(report_dir), "Report directory should exist on disk");
+    const auto unauthenticated_report_download =
+        client.Get("/api/v1/export/report/download", {{"path", report_path}});
+    Assert(unauthenticated_report_download.status == 401,
+           "Report download should require a bearer token");
+    const auto report_download = client.Get("/api/v1/export/report/download",
+                                            {{"path", report_path}}, auth_headers);
+    Assert(report_download.status == 200, "Generated report should be downloadable");
+    Assert(report_download.body == ReadFile(report_path),
+           "Downloaded report bytes should match the generated file");
+    Assert(report_download.content_type.find("application/x-tex") != std::string::npos,
+           "LaTeX report download should use the TeX content type");
+    const auto disposition = report_download.headers.find("Content-Disposition");
+    Assert(disposition != report_download.headers.end() &&
+               disposition->second.find("attachment") != std::string::npos,
+           "Report download should use an attachment disposition");
+    const auto escaped_report_download = client.Get(
+        "/api/v1/export/report/download", {{"path", predicate_summary_path.string()}},
+        auth_headers);
+    Assert(escaped_report_download.status == 403,
+           "Report download should reject files outside the configured reports root");
+    const auto missing_report_download = client.Get(
+        "/api/v1/export/report/download",
+        {{"path", ((artifacts_root / "reports") / "missing.html").string()}}, auth_headers);
+    Assert(missing_report_download.status == 404,
+           "Report download should distinguish a missing file inside the reports root");
     RecordStep(current_step, true, "report export ok");
     std::error_code ec;
     if (CleanArtifactsOnExit()) {

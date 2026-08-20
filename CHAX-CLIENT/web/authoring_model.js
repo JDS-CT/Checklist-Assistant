@@ -12,6 +12,8 @@
   const FIELD_ORDER = ["Action", "Spec", "Result", "Status", "Comment"];
   const STATUS_VALUES = new Set(["Pass", "Fail", "NA", "Other"]);
   const WINDOWS_INVALID_NAME = /[<>:"/\\|?*]/;
+  const SLUG_ID_PATTERN = /^[0-9A-HJKMNP-TV-Z]{16}$/;
+  const PREDICATE_PATTERN = /^[A-Za-z][A-Za-z0-9_]{0,127}$/;
 
   function scalarLength(value) {
     return Array.from(String(value || "")).length;
@@ -25,6 +27,84 @@
       line: Number.isFinite(line) ? line : 1,
       procedure: procedure || "",
     };
+  }
+
+  function parseRelationshipEntry(value, line) {
+    const raw = String(value || "").trim();
+    if (SLUG_ID_PATTERN.test(raw)) {
+      return { kind: "identity", raw, slugId: raw, line: Number(line || 0) };
+    }
+    const match = /^(\S+)\s+(\S+)$/.exec(raw);
+    if (match && PREDICATE_PATTERN.test(match[1]) && SLUG_ID_PATTERN.test(match[2])) {
+      return {
+        kind: "predicate",
+        raw,
+        predicate: match[1],
+        targetSlugId: match[2],
+        line: Number(line || 0),
+      };
+    }
+    return { kind: "unrecognized", raw, line: Number(line || 0) };
+  }
+
+  function relationshipBoundary(lines, relationshipsIndex) {
+    for (let index = relationshipsIndex + 1; index < lines.length; index += 1) {
+      if (/^#{1,3}\s/.test(lines[index].trim())) return index;
+    }
+    return lines.length;
+  }
+
+  function addChecklistRelationship(markdown, sourceProcedureLine, predicate, targetSlugId) {
+    const token = String(predicate || "").trim();
+    const target = String(targetSlugId || "").trim();
+    if (!PREDICATE_PATTERN.test(token)) {
+      throw new Error("Predicate token must match [A-Za-z][A-Za-z0-9_]{0,127}.");
+    }
+    if (!SLUG_ID_PATTERN.test(target)) {
+      throw new Error("Relationship target must be an exact 16-character Slug ID.");
+    }
+
+    const parsed = parseChecklistMarkdown(markdown);
+    const procedure = parsed.procedures.find((item) => item.line === Number(sourceProcedureLine));
+    if (!procedure || !procedure.relationshipsLine) {
+      throw new Error("The source procedure needs a Relationships subsection before a connection can be added.");
+    }
+    const relationship = `${token} ${target}`;
+    if (procedure.relationshipEntries.some((entry) => entry.raw === relationship)) {
+      return { markdown: parsed.source, added: false, relationship };
+    }
+
+    const lines = parsed.source.split("\n");
+    const relationshipsIndex = procedure.relationshipsLine - 1;
+    const boundary = relationshipBoundary(lines, relationshipsIndex);
+    let insertIndex = relationshipsIndex + 1;
+    while (insertIndex < boundary && /^-\s*/.test(lines[insertIndex].trim())) {
+      insertIndex += 1;
+    }
+    lines.splice(insertIndex, 0, `- ${relationship}`);
+    return { markdown: lines.join("\n"), added: true, relationship };
+  }
+
+  function removeChecklistRelationship(markdown, sourceProcedureLine, predicate, targetSlugId) {
+    const token = String(predicate || "").trim();
+    const target = String(targetSlugId || "").trim();
+    const parsed = parseChecklistMarkdown(markdown);
+    const procedure = parsed.procedures.find((item) => item.line === Number(sourceProcedureLine));
+    if (!procedure || !procedure.relationshipsLine) {
+      return { markdown: parsed.source, removed: false };
+    }
+
+    const expected = `- ${token} ${target}`;
+    const lines = parsed.source.split("\n");
+    const relationshipsIndex = procedure.relationshipsLine - 1;
+    const boundary = relationshipBoundary(lines, relationshipsIndex);
+    for (let index = relationshipsIndex + 1; index < boundary; index += 1) {
+      if (lines[index].trim() === expected) {
+        lines.splice(index, 1);
+        return { markdown: lines.join("\n"), removed: true };
+      }
+    }
+    return { markdown: parsed.source, removed: false };
   }
 
   function starterMarkdown(kind, dateOverride) {
@@ -306,7 +386,9 @@
         instructionsLine: 0,
         instructionLines: [],
         relationshipsSeen: false,
+        relationshipsLine: 0,
         relationships: [],
+        relationshipEntries: [],
       };
       currentSection.procedures.push(currentProcedure);
       mode = "fields";
@@ -346,7 +428,11 @@
         if (!trimmed.startsWith("#")) {
           if (!trimmed || trimmed === "---") continue;
           if (trimmed.startsWith("-")) {
-            currentProcedure.relationships.push(trimmed.replace(/^-\s*/, ""));
+            const relationship = trimmed.replace(/^-\s*/, "");
+            currentProcedure.relationships.push(relationship);
+            currentProcedure.relationshipEntries.push(
+              parseRelationshipEntry(relationship, lineNumber)
+            );
           } else {
             addFinding(
               "error",
@@ -458,6 +544,7 @@
             );
           }
           currentProcedure.relationshipsSeen = true;
+          currentProcedure.relationshipsLine = lineNumber;
           mode = "relationships";
         } else {
           addFinding(
@@ -594,7 +681,12 @@
 
   return {
     FIELD_ORDER,
+    PREDICATE_PATTERN,
+    SLUG_ID_PATTERN,
+    addChecklistRelationship,
     parseChecklistMarkdown,
+    parseRelationshipEntry,
+    removeChecklistRelationship,
     scalarLength,
     starterMarkdown,
   };

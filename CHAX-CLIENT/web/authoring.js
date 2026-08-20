@@ -18,6 +18,10 @@
   let idsDirty = true;
   let isRegenerating = false;
   let authState = loadSessionJson(TOKEN_KEY);
+  let activePanelName = "structure";
+  let predicateDraft = null;
+  let predicateDrag = null;
+  let predicateLayoutFrame = 0;
   let renderFrame = 0;
   let saveTimer = 0;
   let toastTimer = 0;
@@ -71,6 +75,8 @@
     if (!options?.preserveAuthoritative) {
       authoritativeResult = null;
       idsDirty = true;
+      predicateDraft = null;
+      predicateDrag = null;
     }
     refs.openRunnerLink.classList.add("hidden");
     if (renderFrame) cancelAnimationFrame(renderFrame);
@@ -216,6 +222,322 @@
     }
   }
 
+  function predicateGraphData() {
+    const nodes = parseResult.procedures.map((procedure, index) => {
+      const authoritative = serverRowFor(index);
+      const identity = procedure.relationshipEntries.find((entry) => entry.kind === "identity");
+      return {
+        index,
+        procedure,
+        slugId: authoritative?.slug_id || identity?.slugId || "",
+      };
+    });
+    const nodeBySlug = new Map(nodes.filter((node) => node.slugId).map((node) => [node.slugId, node]));
+    const edges = [];
+    const lineage = [];
+    for (const source of nodes) {
+      for (const entry of source.procedure.relationshipEntries) {
+        if (entry.kind !== "predicate") continue;
+        const edge = {
+          source,
+          target: nodeBySlug.get(entry.targetSlugId) || null,
+          predicate: entry.predicate,
+          targetSlugId: entry.targetSlugId,
+          line: entry.line,
+        };
+        if (["slugPredecessor", "slugSuccessor", "addressPredecessor", "addressSuccessor"].includes(entry.predicate)) {
+          lineage.push(edge);
+        } else {
+          edges.push(edge);
+        }
+      }
+    }
+    return { nodes, edges, lineage };
+  }
+
+  function svgNode(tag, attributes) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [name, value] of Object.entries(attributes || {})) {
+      node.setAttribute(name, String(value));
+    }
+    return node;
+  }
+
+  function predicateEndpoint(nodeIndex, side) {
+    const node = refs.predicateNodes.querySelector(`[data-predicate-node-index="${nodeIndex}"]`);
+    if (!node) return null;
+    const canvasRect = refs.predicateCanvas.getBoundingClientRect();
+    const nodeRect = node.getBoundingClientRect();
+    return {
+      x: (side === "source" ? nodeRect.right : nodeRect.left) - canvasRect.left,
+      y: nodeRect.top - canvasRect.top + nodeRect.height / 2,
+    };
+  }
+
+  function predicateCurve(source, target, selfEdge) {
+    if (selfEdge) {
+      return `M ${source.x} ${source.y} C ${source.x + 58} ${source.y - 54}, ${target.x - 58} ${target.y - 54}, ${target.x} ${target.y}`;
+    }
+    const bend = Math.max(44, Math.abs(target.x - source.x) * 0.42);
+    const sourceControl = source.x + bend;
+    const targetControl = target.x - bend;
+    return `M ${source.x} ${source.y} C ${sourceControl} ${source.y}, ${targetControl} ${target.y}, ${target.x} ${target.y}`;
+  }
+
+  function appendPredicateLine(source, target, label, className, selfEdge) {
+    const path = svgNode("path", {
+      class: `predicate-edge${className ? ` ${className}` : ""}`,
+      d: predicateCurve(source, target, selfEdge),
+    });
+    refs.predicateSvg.append(path);
+    if (label) {
+      const textNode = svgNode("text", {
+        class: `predicate-edge-label${className ? ` ${className}` : ""}`,
+        x: (source.x + target.x) / 2,
+        y: (source.y + target.y) / 2 - (selfEdge ? 47 : 7),
+      });
+      textNode.textContent = label;
+      refs.predicateSvg.append(textNode);
+    }
+  }
+
+  function renderPredicateLines() {
+    predicateLayoutFrame = 0;
+    if (activePanelName !== "predicates" || !refs.predicateCanvas.offsetWidth) return;
+    refs.predicateSvg.replaceChildren();
+    const definitions = svgNode("defs");
+    for (const [id, color] of [["predicateArrow", "#155f4b"], ["predicateDraftArrow", "#245a91"]]) {
+      const marker = svgNode("marker", {
+        id,
+        markerWidth: 8,
+        markerHeight: 8,
+        refX: 7,
+        refY: 3,
+        orient: "auto",
+      });
+      marker.append(svgNode("path", { d: "M0,0 L0,6 L7,3 z", fill: color }));
+      definitions.append(marker);
+    }
+    refs.predicateSvg.append(definitions);
+
+    const graph = predicateGraphData();
+    for (const edge of graph.edges) {
+      if (!edge.target) continue;
+      const source = predicateEndpoint(edge.source.index, "source");
+      const target = predicateEndpoint(edge.target.index, "target");
+      if (source && target) {
+        appendPredicateLine(source, target, edge.predicate, "", edge.source.index === edge.target.index);
+      }
+    }
+
+    const draftSourceIndex = predicateDrag?.sourceIndex ?? predicateDraft?.sourceIndex;
+    if (Number.isInteger(draftSourceIndex)) {
+      const source = predicateEndpoint(draftSourceIndex, "source");
+      let target = predicateDrag?.point || null;
+      if (!target && Number.isInteger(predicateDraft?.targetIndex)) {
+        target = predicateEndpoint(predicateDraft.targetIndex, "target");
+      }
+      if (source && target) {
+        appendPredicateLine(
+          source,
+          target,
+          predicateDraft?.predicate || "new predicate",
+          "draft",
+          !predicateDrag && predicateDraft?.sourceIndex === predicateDraft?.targetIndex
+        );
+      }
+    }
+  }
+
+  function schedulePredicateLines() {
+    if (predicateLayoutFrame) cancelAnimationFrame(predicateLayoutFrame);
+    predicateLayoutFrame = requestAnimationFrame(renderPredicateLines);
+  }
+
+  function procedureLabel(node) {
+    return node?.procedure?.name || "Unknown procedure";
+  }
+
+  function applyPredicateDraft(graph) {
+    if (!predicateDraft || idsDirty || !authoritativeResult) {
+      showToast("Regenerate exact IDs before adding a predicate connection.", "error");
+      return;
+    }
+    const source = graph.nodes[predicateDraft.sourceIndex];
+    const target = graph.nodes[predicateDraft.targetIndex];
+    try {
+      const result = model.addChecklistRelationship(
+        refs.editor.value,
+        source.procedure.line,
+        predicateDraft.predicate,
+        target.slugId
+      );
+      predicateDraft = null;
+      if (!result.added) {
+        renderPredicates();
+        showToast("That exact predicate connection is already in the Markdown.");
+        return;
+      }
+      refs.editor.value = result.markdown;
+      scheduleRender({ preserveAuthoritative: true });
+      showToast(`Added ${result.relationship} to the source procedure's Relationships block.`);
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  }
+
+  function removePredicateEdge(edge) {
+    const result = model.removeChecklistRelationship(
+      refs.editor.value,
+      edge.source.procedure.line,
+      edge.predicate,
+      edge.targetSlugId
+    );
+    if (!result.removed) {
+      showToast("That relationship line is no longer present in the Markdown.", "error");
+      return;
+    }
+    refs.editor.value = result.markdown;
+    predicateDraft = null;
+    scheduleRender({ preserveAuthoritative: true });
+    showToast(`Removed ${edge.predicate} from the source procedure.`);
+  }
+
+  function renderPredicateInspector(graph) {
+    refs.predicateInspector.replaceChildren(make("h3", "", "Relationship inspector"));
+    if (predicateDraft) {
+      const source = graph.nodes[predicateDraft.sourceIndex];
+      const target = graph.nodes[predicateDraft.targetIndex];
+      refs.predicateInspector.append(
+        make("p", "note", "Name this connection, then write it into the source procedure's Relationships block."),
+        make("div", "predicate-route", `${procedureLabel(source)} → ${procedureLabel(target)}`)
+      );
+      const form = make("div", "predicate-form");
+      const label = make("label", "", "Predicate token");
+      const input = make("input");
+      input.id = "predicateNameInput";
+      input.type = "text";
+      input.maxLength = 128;
+      input.autocomplete = "off";
+      input.placeholder = "BoolVerifyValidatedStatus";
+      input.value = predicateDraft.predicate || "";
+      input.setAttribute("list", "predicateSuggestions");
+      input.addEventListener("input", () => {
+        predicateDraft.predicate = input.value.trim();
+        schedulePredicateLines();
+      });
+      label.append(input);
+      const suggestions = make("datalist");
+      suggestions.id = "predicateSuggestions";
+      for (const token of [
+        "BoolVerifyValidatedStatus",
+        "ResultSearchPrefillResult",
+        "ResultSearchPrefillComment",
+      ]) {
+        const option = make("option");
+        option.value = token;
+        suggestions.append(option);
+      }
+      const actions = make("div", "predicate-form-actions");
+      const save = make("button", "primary-button", "Add to Markdown");
+      save.type = "button";
+      save.addEventListener("click", () => applyPredicateDraft(graph));
+      const cancel = make("button", "secondary-button", "Cancel");
+      cancel.type = "button";
+      cancel.addEventListener("click", () => {
+        predicateDraft = null;
+        renderPredicates();
+      });
+      actions.append(save, cancel);
+      form.append(label, suggestions, actions);
+      refs.predicateInspector.append(form);
+      window.setTimeout(() => input.focus(), 0);
+    } else {
+      refs.predicateInspector.append(
+        make("p", "note", "Drag a green connector onto a target procedure. Existing operational predicates are listed below.")
+      );
+    }
+
+    refs.predicateInspector.append(make("h4", "", `Operational relationships · ${graph.edges.length}`));
+    const list = make("div", "predicate-edge-list");
+    if (!graph.edges.length) {
+      list.append(make("p", "note", "No operational predicate relationships are present yet."));
+    }
+    for (const edge of graph.edges) {
+      const item = make("div", "predicate-edge-item");
+      const copy = make("div");
+      copy.append(
+        make("strong", "", edge.predicate),
+        make("small", "", `${procedureLabel(edge.source)} → ${edge.target ? procedureLabel(edge.target) : edge.targetSlugId}`)
+      );
+      const remove = make("button", "", "Remove");
+      remove.type = "button";
+      remove.title = "Remove this relationship bullet from the Markdown source";
+      remove.addEventListener("click", () => removePredicateEdge(edge));
+      item.append(copy, remove);
+      list.append(item);
+    }
+    refs.predicateInspector.append(list);
+    if (graph.lineage.length) {
+      refs.predicateInspector.append(
+        make(
+          "p",
+          "predicate-lineage-summary",
+          `${graph.lineage.length} lineage relationship${graph.lineage.length === 1 ? " is" : "s are"} retained in Markdown but hidden from the operational canvas.`
+        )
+      );
+    }
+  }
+
+  function renderPredicates() {
+    const graph = predicateGraphData();
+    refs.predicateCount.textContent = String(graph.edges.length);
+    const idsReady = !idsDirty && Boolean(authoritativeResult);
+    refs.predicateNotice.className = `predicate-notice${idsReady ? " ready" : ""}`;
+    refs.predicateNotice.textContent = idsReady
+      ? "Exact IDs are current. Drag from any green connector to a target procedure; self-relationships are supported."
+      : "The boxes are available for review, but new connections need exact current Slug IDs. Use Regenerate IDs above first.";
+
+    refs.predicateNodes.replaceChildren();
+    for (const section of parseResult.sections) {
+      const sectionNodes = graph.nodes.filter((node) => node.procedure.section === section.name);
+      if (!sectionNodes.length) continue;
+      const lane = make("section", "predicate-lane");
+      const heading = make("div", "predicate-lane-header");
+      heading.append(
+        make("strong", "", section.name),
+        make("span", "", `${sectionNodes.length} procedure${sectionNodes.length === 1 ? "" : "s"}`)
+      );
+      const nodeGrid = make("div", "predicate-lane-nodes");
+      for (const node of sectionNodes) {
+        const card = make("article", "predicate-node");
+        card.dataset.predicateNodeIndex = String(node.index);
+        card.append(
+          make("strong", "", node.procedure.name),
+          make("small", "", node.procedure.fields.Action || "No action"),
+          make("code", "", node.slugId || `line ${node.procedure.line}`)
+        );
+        const connector = make("button", "predicate-connector", "→");
+        connector.type = "button";
+        connector.disabled = !idsReady;
+        connector.dataset.predicateConnector = String(node.index);
+        connector.setAttribute("aria-label", `Start a predicate connection from ${node.procedure.name}`);
+        connector.title = idsReady
+          ? "Drag to another procedure to create a predicate relationship"
+          : "Regenerate exact IDs before creating relationships";
+        card.append(connector);
+        nodeGrid.append(card);
+      }
+      lane.append(heading, nodeGrid);
+      refs.predicateNodes.append(lane);
+    }
+    if (!graph.nodes.length) {
+      refs.predicateNodes.append(make("div", "empty-preview", "Add procedures to the Markdown to build a predicate graph."));
+    }
+    renderPredicateInspector(graph);
+    schedulePredicateLines();
+  }
+
   function renderProblems() {
     refs.problemList.replaceChildren();
     refs.problemCount.textContent = String(parseResult.findings.length);
@@ -294,11 +616,13 @@
     updateCursorPosition();
     renderSummary();
     renderStructure();
+    renderPredicates();
     renderProblems();
     renderValidationState();
   }
 
   function activatePanel(name) {
+    activePanelName = name;
     document.querySelectorAll("[data-panel]").forEach((panel) => {
       panel.classList.toggle("active", panel.dataset.panel === name);
     });
@@ -307,6 +631,7 @@
       tab.classList.toggle("active", active);
       tab.setAttribute("aria-selected", active ? "true" : "false");
     });
+    if (name === "predicates") schedulePredicateLines();
   }
 
   function replaceDraft(markdown, message) {
@@ -572,6 +897,67 @@
     }
   }
 
+  function predicateTargetAt(clientX, clientY) {
+    const element = document.elementFromPoint(clientX, clientY);
+    const card = element?.closest?.("[data-predicate-node-index]");
+    if (!card || !refs.predicateNodes.contains(card)) return null;
+    const index = Number(card.dataset.predicateNodeIndex);
+    return Number.isInteger(index) ? { card, index } : null;
+  }
+
+  function clearPredicateTargetHighlight() {
+    refs.predicateNodes
+      .querySelectorAll(".connection-target")
+      .forEach((node) => node.classList.remove("connection-target"));
+  }
+
+  function beginPredicateDrag(event) {
+    const connector = event.target.closest("[data-predicate-connector]");
+    if (!connector || connector.disabled) return;
+    event.preventDefault();
+    const sourceIndex = Number(connector.dataset.predicateConnector);
+    if (!Number.isInteger(sourceIndex)) return;
+    const canvasRect = refs.predicateCanvas.getBoundingClientRect();
+    predicateDraft = null;
+    predicateDrag = {
+      pointerId: event.pointerId,
+      sourceIndex,
+      point: { x: event.clientX - canvasRect.left, y: event.clientY - canvasRect.top },
+    };
+    try {
+      connector.setPointerCapture?.(event.pointerId);
+    } catch {
+      // Synthetic browser tests and older engines may not expose an active pointer capture.
+    }
+    schedulePredicateLines();
+  }
+
+  function movePredicateDrag(event) {
+    if (!predicateDrag || event.pointerId !== predicateDrag.pointerId) return;
+    const canvasRect = refs.predicateCanvas.getBoundingClientRect();
+    predicateDrag.point = {
+      x: event.clientX - canvasRect.left,
+      y: event.clientY - canvasRect.top,
+    };
+    clearPredicateTargetHighlight();
+    predicateTargetAt(event.clientX, event.clientY)?.card.classList.add("connection-target");
+    schedulePredicateLines();
+  }
+
+  function finishPredicateDrag(event) {
+    if (!predicateDrag || event.pointerId !== predicateDrag.pointerId) return;
+    const sourceIndex = predicateDrag.sourceIndex;
+    const target = event.type === "pointercancel"
+      ? null
+      : predicateTargetAt(event.clientX, event.clientY);
+    predicateDrag = null;
+    clearPredicateTargetHighlight();
+    if (target) {
+      predicateDraft = { sourceIndex, targetIndex: target.index, predicate: "" };
+    }
+    renderPredicates();
+  }
+
   function bindEvents() {
     refs.editor.addEventListener("input", () => scheduleRender());
     refs.editor.addEventListener("scroll", () => {
@@ -607,6 +993,11 @@
       refs.loadServerButton.disabled = !refs.serverChecklistSelect.value;
     });
     refs.sendToAssistantButton.addEventListener("click", sendToAssistant);
+    refs.predicateNodes.addEventListener("pointerdown", beginPredicateDrag);
+    window.addEventListener("pointermove", movePredicateDrag);
+    window.addEventListener("pointerup", finishPredicateDrag);
+    window.addEventListener("pointercancel", finishPredicateDrag);
+    window.addEventListener("resize", schedulePredicateLines);
 
     document.querySelectorAll("[data-panel-target]").forEach((control) => {
       control.addEventListener("click", () => activatePanel(control.dataset.panelTarget));
@@ -645,6 +1036,12 @@
       newDraftButton: byId("newDraftButton"),
       openRunnerLink: byId("openRunnerLink"),
       planSignInButton: byId("planSignInButton"),
+      predicateCanvas: byId("predicateCanvas"),
+      predicateCount: byId("predicateCount"),
+      predicateInspector: byId("predicateInspector"),
+      predicateNodes: byId("predicateNodes"),
+      predicateNotice: byId("predicateNotice"),
+      predicateSvg: byId("predicateSvg"),
       problemCount: byId("problemCount"),
       problemList: byId("problemList"),
       saveIndicator: byId("saveIndicator"),

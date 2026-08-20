@@ -422,7 +422,13 @@
     const reportJsonlSlugOnly = document.getElementById("reportJsonlSlugOnly");
     const generateReportBtn = document.getElementById("generateReportBtn");
     const generateHtmlReportBtn = document.getElementById("generateHtmlReportBtn");
+    const downloadReportBtn = document.getElementById("downloadReportBtn");
     const openReportDirBtn = document.getElementById("openReportDirBtn");
+    const reportFolderIsLocal = window.location.protocol === "file:" ||
+      ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
+    if (openReportDirBtn && !reportFolderIsLocal) {
+      openReportDirBtn.hidden = true;
+    }
     const listBtn = document.getElementById("listBtn");
     const newChecklistBtn = document.getElementById("newChecklistBtn");
     const slugTableBody = document.getElementById("slugTableBody");
@@ -1892,6 +1898,7 @@
         const data = result.data || {};
         lastReportPath = data.path || "";
         lastReportDir = data.directory || "";
+        if (downloadReportBtn) downloadReportBtn.disabled = !lastReportPath;
         const generatedFormat = String(data.format || format || "tex").toUpperCase();
         if (reportPath) reportPath.textContent = `File (${generatedFormat}): ${lastReportPath}`;
         if (reportDir) reportDir.textContent = `Folder: ${lastReportDir}`;
@@ -1928,6 +1935,58 @@
       const normalized = lastReportDir.replace(/\\/g, "/");
       const url = "file:///" + encodeURI(normalized);
       window.open(url, "_blank");
+    }
+
+    async function downloadLastReport() {
+      if (!lastReportPath) {
+        alert("No report file is available yet. Generate a report first.");
+        return;
+      }
+      if (!isTokenValid()) {
+        alert("Sign in before downloading a hosted report.");
+        return;
+      }
+
+      if (downloadReportBtn) {
+        downloadReportBtn.disabled = true;
+        downloadReportBtn.textContent = "Downloading...";
+      }
+      try {
+        const params = new URLSearchParams({ path: lastReportPath });
+        const response = await fetch(`${baseUrl()}/api/v1/export/report/download?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${authState.access_token}` },
+        });
+        if (!response.ok) {
+          const text = await response.text();
+          let message = text || `HTTP ${response.status}`;
+          try {
+            const parsed = JSON.parse(text);
+            message = parsed.error?.message || message;
+          } catch {
+            // Keep the plain response when it is not JSON.
+          }
+          throw new Error(message);
+        }
+        const disposition = response.headers.get("Content-Disposition") || "";
+        const filenameMatch = /filename="([^"]+)"/i.exec(disposition);
+        const fallbackName = lastReportPath.replace(/\\/g, "/").split("/").pop() || "checklist-report";
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = filenameMatch?.[1] || fallbackName;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+      } catch (err) {
+        alert(`Report download failed: ${err.message}`);
+      } finally {
+        if (downloadReportBtn) {
+          downloadReportBtn.disabled = !lastReportPath;
+          downloadReportBtn.textContent = "Download report";
+        }
+      }
     }
 
     function getRootInstance() {
@@ -5004,6 +5063,9 @@
     });
     generateHtmlReportBtn?.addEventListener("click", () => {
       generateReport(undefined, undefined, "html");
+    });
+    downloadReportBtn?.addEventListener("click", () => {
+      downloadLastReport();
     });
     openReportDirBtn?.addEventListener("click", () => {
       openReportDir();

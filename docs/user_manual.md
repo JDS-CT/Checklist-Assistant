@@ -45,7 +45,7 @@ Open `http://127.0.0.1:8080/ui/` in a browser. Use the checklist page, choose `S
 
 Add a first row by filling the visible row fields: `Section`, `Procedure`, `Action`, `Spec`, and `Instructions`. Keep `Result`, `Status`, and `Comment` blank for a reusable template row, then click `Save`. Use `Add Row Below` or `New Section` to create a second row.
 
-Run the checklist by entering a `Result`, choosing a `Status` such as `Pass`, `Fail`, `NA`, or `Other`, adding a short `Comment`, and clicking `Save`. Generate output from the report panel with `Generate HTML` or `Generate LaTeX`, then use `Open folder` to inspect the generated report artifacts.
+Run the checklist by entering a `Result`, choosing a `Status` such as `Pass`, `Fail`, `NA`, or `Other`, adding a short `Comment`, and clicking `Save`. Generate output from the report panel with `Generate HTML` or `Generate LaTeX`. Use `Download report` for a hosted server; `Open folder` remains useful when the browser and server share the same local filesystem.
 
 When you want the checklist to become a portable asset, use the Markdown workspace controls to export the current checklist to `checklists/<pack>/<checklist>/checklist.md`. The exported Markdown is the safer canonical source because it includes generated identity lines under `#### Relationships`. To move a whole checklist folder as one file, use the asset-pack archive endpoints to export `.chk`, `.7z`, or `.zip`; `.chk` is a 7-Zip-format archive with a Checklist Assistant extension.
 
@@ -141,6 +141,14 @@ canonical Markdown exporter used by Checklist Assistant, then rewrites the
 editor with exact source identity lines under `#### Relationships`. The
 endpoint accepts at most 2 MB, logs only request byte and row counts, and does
 not import the checklist or create runtime rows.
+
+The `Predicates` tab projects every procedure as a box. After exact IDs are
+current, drag a box's green connector onto another box, enter a predicate token,
+and select `Add to Markdown`. The connection is not separate graph state: it
+writes `- <PredicateToken> <TargetSlugId>` into the source procedure's canonical
+`Relationships` block. Existing operational relationships are drawn and can be
+removed from the same inspector. Slug/address lineage remains in Markdown but
+is intentionally hidden from the operational canvas.
 
 Sign-in is optional for drafting and exact-ID formatting. It is required before
 `Send to Checklist Assistant` can import the formatted Markdown into the
@@ -405,6 +413,7 @@ Core endpoints for an HTTP action client:
 - `GET /api/v1/export/markdown/{checklist}`
 - `POST /api/v1/import/markdown?checklist=<name>&instance_principal=<principal>`
 - `POST /api/v1/export/report`
+- `GET /api/v1/export/report/download?path=<generated-report-path>`
 
 Do not invent endpoints or fields. Prefer `GET /api/v1/commands` for discovery, keep batches small, and surface server `error` or `message` fields instead of hiding them in prose.
 
@@ -433,7 +442,7 @@ Report placeholders use `{{name}}` syntax. Row placeholders can use either addre
 
 Supported row fields include `procedure`, `action`, `spec`, `result`, `status`, `comment`, `instructions`, and `instance_principal`. Add `_keep` or `-keep` to inject a row field while keeping that row in auto-generated tables.
 
-Generated report folders live under `checklists/<pack>/<checklist>/reports/<instance_id>_<timestamp>/` and usually contain renderer output plus a JSONL sidecar.
+Generated report folders live under `checklists/<pack>/<checklist>/reports/<instance_id>_<timestamp>/` and usually contain renderer output plus a JSONL sidecar. A hosted deployment may relocate this boundary with `CHAX_REPORTS_ROOT`. After generating a report, `Download report` fetches the returned file through the authenticated download endpoint; the server canonicalizes the path and rejects files outside an authorized reports directory.
 
 ### Captured Report Images
 

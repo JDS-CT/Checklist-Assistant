@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <cstdint>
 #include <cstdlib>
 #include <ctime>
 #include <deque>
@@ -79,6 +80,8 @@ const std::vector<DemoCommand> kCommandCatalog = {
     {"GET", "/api/v1/export/markdown/<checklist>", "Export a checklist as canonical Markdown for authors."},
     {"POST", "/api/v1/export/report",
      "Generate a LaTeX or HTML report for a checklist instance; LaTeX exports may also emit fillable FDF output."},
+    {"GET", "/api/v1/export/report/download",
+     "Download a generated report file from an authorized reports directory."},
     {"POST", "/api/v1/import/markdown?checklist=<name>",
      "Import Markdown for a checklist and replace its runtime state."},
     {"GET", "/api/v1/workspace/markdown/templates",
@@ -4961,6 +4964,102 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
     }
   };
 
+  auto handle_download_report = [](const platform::HttpRequest& request) {
+    constexpr std::uintmax_t kMaxDownloadBytes = 64ULL * 1024ULL * 1024ULL;
+    const std::string requested_path = GetQueryParam(request, "path", "");
+    if (requested_path.empty()) {
+      return ErrorResponse("INVALID_FIELD", "Report path is required.", {}, 400);
+    }
+
+    const std::filesystem::path candidate = CanonicalOrAbsolutePath(requested_path);
+    bool inside_reports_root = false;
+    if (const char* env = std::getenv("CHAX_REPORTS_ROOT")) {
+      const std::filesystem::path reports_root = CanonicalOrAbsolutePath(env);
+      inside_reports_root = IsPathWithinRoot(reports_root, candidate);
+    } else {
+      for (const auto& workspace : LoadChecklistWorkspaceRoots()) {
+        const std::filesystem::path workspace_root = CanonicalOrAbsolutePath(workspace.root);
+        if (!IsPathWithinRoot(workspace_root, candidate)) continue;
+        for (auto parent = candidate.parent_path(); !parent.empty(); parent = parent.parent_path()) {
+          if (parent.filename() == "reports" && IsPathWithinRoot(workspace_root, parent)) {
+            inside_reports_root = true;
+            break;
+          }
+          if (parent == workspace_root) break;
+        }
+        if (inside_reports_root) break;
+      }
+    }
+    if (!inside_reports_root) {
+      return ErrorResponse("FORBIDDEN", "Report path is outside an authorized reports directory.", {}, 403);
+    }
+
+    std::string extension = ToLowerCopy(candidate.extension().string());
+    static const std::unordered_set<std::string> kDownloadExtensions{
+        ".html", ".htm", ".tex", ".jsonl", ".fdf", ".pdf"};
+    if (kDownloadExtensions.find(extension) == kDownloadExtensions.end()) {
+      return ErrorResponse("INVALID_FIELD", "Unsupported report download type.",
+                           json{{"extension", extension}}, 400);
+    }
+
+    std::error_code ec;
+    if (!std::filesystem::exists(candidate, ec) || ec ||
+        !std::filesystem::is_regular_file(candidate, ec) || ec) {
+      return ErrorResponse("NOT_FOUND", "Generated report file not found.", {}, 404);
+    }
+    const auto file_size = std::filesystem::file_size(candidate, ec);
+    if (ec) {
+      return ErrorResponse("INTERNAL_ERROR", "Generated report size could not be read.", {}, 500);
+    }
+    if (file_size > kMaxDownloadBytes) {
+      return ErrorResponse("PAYLOAD_TOO_LARGE", "Generated report exceeds the 64 MB download limit.",
+                           json{{"bytes", file_size}}, 413);
+    }
+
+    std::ifstream file(candidate, std::ios::binary);
+    if (!file) {
+      return ErrorResponse("NOT_FOUND", "Generated report file not found.", {}, 404);
+    }
+    std::ostringstream body;
+    body << file.rdbuf();
+
+    std::string filename = candidate.filename().string();
+    for (char& ch : filename) {
+      const unsigned char value = static_cast<unsigned char>(ch);
+      if ((value >= 'A' && value <= 'Z') || (value >= 'a' && value <= 'z') ||
+          (value >= '0' && value <= '9') || ch == '.' || ch == '-' || ch == '_') {
+        continue;
+      }
+      ch = '_';
+    }
+    if (filename.empty()) filename = "checklist-report" + extension;
+
+    std::string content_type = "application/octet-stream";
+    if (extension == ".html" || extension == ".htm") {
+      content_type = "text/html; charset=utf-8";
+    } else if (extension == ".tex") {
+      content_type = "application/x-tex; charset=utf-8";
+    } else if (extension == ".jsonl") {
+      content_type = "application/x-ndjson; charset=utf-8";
+    } else if (extension == ".fdf") {
+      content_type = "application/vnd.fdf";
+    } else if (extension == ".pdf") {
+      content_type = "application/pdf";
+    }
+
+    platform::HttpResponse response;
+    response.status = 200;
+    response.content_type = content_type;
+    response.body = body.str();
+    response.headers["Content-Disposition"] = "attachment; filename=\"" + filename + "\"";
+    response.headers["Cache-Control"] = "private, no-store";
+    response.headers["X-Content-Type-Options"] = "nosniff";
+    ApplyCors(response);
+    LogInfo("GET /api/v1/export/report/download file=" + filename +
+            " bytes=" + std::to_string(response.body.size()));
+    return response;
+  };
+
   auto handle_import_markdown =
       [&store, resolve_entity, &config](const platform::HttpRequest& request) {
     const std::string checklist = GetQueryParam(request, "checklist", "");
@@ -6486,6 +6585,8 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
   add_authed(platform::HttpMethod::kGet, R"(/api/v1/export/markdown/(.+))",
              handle_export_markdown);
   add_authed(platform::HttpMethod::kPost, "/api/v1/export/report", handle_export_report);
+  add_authed(platform::HttpMethod::kGet, "/api/v1/export/report/download",
+             handle_download_report);
   add_authed(platform::HttpMethod::kPost, "/api/v1/import/markdown", handle_import_markdown);
   add_authed(platform::HttpMethod::kGet, "/api/v1/local/settings", handle_local_settings_get);
   add_authed(platform::HttpMethod::kPost, "/api/v1/local/settings", handle_local_settings_post);
@@ -6554,6 +6655,8 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
   server.AddHandler(platform::HttpMethod::kOptions, R"(/api/v1/export/markdown/.*)",
                     HandleCorsPreflight);
   server.AddHandler(platform::HttpMethod::kOptions, "/api/v1/export/report", HandleCorsPreflight);
+  server.AddHandler(platform::HttpMethod::kOptions, "/api/v1/export/report/download",
+                    HandleCorsPreflight);
   server.AddHandler(platform::HttpMethod::kOptions, "/api/v1/import/markdown",
                     HandleCorsPreflight);
   server.AddHandler(platform::HttpMethod::kOptions, "/api/v1/local/settings",

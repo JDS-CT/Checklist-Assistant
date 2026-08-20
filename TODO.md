@@ -28,6 +28,10 @@
 - [p2][T-PUB-0113] After owner/share authorization is enforced, replace the
   experimental global signed-in checklist dropdown with an entity-scoped
   saved-checklist catalog and explicit public/shared views.
+- [p2][T-PUB-0114] Iterate on the predicate-authoring canvas after prototype
+  feedback: add a keyboard connection path, edit/replace for existing predicate
+  tokens, large-checklist pan/zoom or focused subgraphs, unresolved/external
+  target handling, and browser automation for drag-to-Markdown behavior.
 
 ## p3 Security And Hosting
 
@@ -49,9 +53,11 @@
   names as mutable display fields, never authorization keys.
 - [p3][T-PUB-0205] Document and test hosted writable-path configuration,
   including a persistent `CHAX_REPORTS_ROOT` outside an immutable release tree.
-- [p3][T-PUB-0206] Replace the desktop-only report-folder action in hosted mode
-  with authenticated report listing/download using opaque IDs, path-boundary
-  validation, and owner/share authorization.
+- [p3][T-PUB-0206] Replace the authenticated last-report path locator with an
+  opaque report ID, add report listing, and enforce owner/share authorization.
+  The current hosted prototype now has a bearer-authenticated download button
+  and canonical reports-root boundary validation; it does not yet provide the
+  multi-user catalog or ownership model required for broader hosting.
 
 ## p4 Project Hygiene
 

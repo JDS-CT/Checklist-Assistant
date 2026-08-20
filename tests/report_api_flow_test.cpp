@@ -371,6 +371,13 @@ int main() {
            "HTML report should escape row content");
     Assert(html_content.find("Skip NA") == std::string::npos,
            "HTML report should filter NA rows from AutoTables");
+    const auto html_download = client.Get("/api/v1/export/report/download",
+                                          {{"path", html_report_path}}, auth_headers);
+    Assert(html_download.status == 200, "HTML report should be downloadable after generation");
+    Assert(html_download.body == html_content,
+           "Downloaded HTML report should match the generated file");
+    Assert(html_download.content_type.find("text/html") != std::string::npos,
+           "HTML report download should use an HTML content type");
     RecordStep(current_step, true, "html report ok");
 
     current_step = "export report minimal jsonl";

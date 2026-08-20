@@ -120,6 +120,9 @@
 
       <div class="preview-tabs" role="tablist" aria-label="Authoring preview">
         <button class="preview-tab active" type="button" role="tab" aria-selected="true" data-panel-target="structure">Structure</button>
+        <button class="preview-tab" type="button" role="tab" aria-selected="false" data-panel-target="predicates">
+          Predicates <span id="predicateCount">0</span>
+        </button>
         <button class="preview-tab" type="button" role="tab" aria-selected="false" data-panel-target="problems">
           Problems <span id="problemCount">0</span>
         </button>
@@ -140,6 +143,32 @@
             <p>The browser checker mirrors the canonical authoring shape. Regenerate IDs to run the authoritative C++ parse and rewrite the Markdown canonically without importing it.</p>
           </div>
           <div class="problem-list" id="problemList"></div>
+        </section>
+
+        <section class="preview-panel predicate-panel" id="predicatesPanel" data-panel="predicates" role="tabpanel">
+          <div class="predicate-panel-header">
+            <div class="panel-lead">
+              <p class="eyebrow">Visual relationship authoring</p>
+              <h3>Connect procedures with predicates</h3>
+              <p>Drag from a procedure's connector to another procedure, then name the predicate. Saving the connection edits the canonical Relationships block in the Markdown source.</p>
+            </div>
+            <div class="predicate-legend" aria-label="Predicate graph legend">
+              <span><i class="legend-line operational"></i>Operational</span>
+              <span><i class="legend-line draft"></i>Draft</span>
+              <span><i class="legend-line lineage"></i>Lineage metadata</span>
+            </div>
+          </div>
+          <div class="predicate-notice" id="predicateNotice"></div>
+          <div class="predicate-workspace">
+            <div class="predicate-canvas" id="predicateCanvas">
+              <svg class="predicate-svg" id="predicateSvg" aria-hidden="true"></svg>
+              <div class="predicate-nodes" id="predicateNodes"></div>
+            </div>
+            <aside class="predicate-inspector" id="predicateInspector">
+              <h3>Relationship inspector</h3>
+              <p class="note">Draw a connection to begin, or inspect the relationships already present in this draft.</p>
+            </aside>
+          </div>
         </section>
 
         <section class="preview-panel" id="syntaxPanel" data-panel="syntax" role="tabpanel">

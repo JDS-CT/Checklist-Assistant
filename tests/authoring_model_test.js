@@ -1,6 +1,8 @@
 const assert = require("assert");
 const {
+  addChecklistRelationship,
   parseChecklistMarkdown,
+  removeChecklistRelationship,
   starterMarkdown,
 } = require("../CHAX-CLIENT/web/authoring_model.js");
 
@@ -53,6 +55,52 @@ function runTests() {
   );
   assert.strictEqual(mismatch.valid, false);
   assert(findingCodes(mismatch).has("FRONT_MATTER_MISMATCH"));
+
+  const formatted = starterMarkdown("simple", "2026-08-20")
+    .replace("#### Relationships\n\n## Section: Readiness", "#### Relationships\n- NF27E878BWRMHJD7\n\n## Section: Readiness")
+    .replace("#### Relationships\n\n---", "#### Relationships\n- PBN4E491FEH4EDAB\n\n---")
+    .replace(/#### Relationships\n\n$/, "#### Relationships\n- 3TZZFF4DD8JYTQ50\n");
+  const formattedResult = parseChecklistMarkdown(formatted);
+  const sourceProcedure = formattedResult.procedures[1];
+  assert.strictEqual(sourceProcedure.relationshipEntries[0].kind, "identity");
+  assert.strictEqual(sourceProcedure.relationshipsLine > sourceProcedure.line, true);
+
+  const added = addChecklistRelationship(
+    formatted,
+    sourceProcedure.line,
+    "BoolVerifyValidatedStatus",
+    "3TZZFF4DD8JYTQ50"
+  );
+  assert.strictEqual(added.added, true);
+  assert(
+    added.markdown.includes("- BoolVerifyValidatedStatus 3TZZFF4DD8JYTQ50"),
+    "Predicate authoring should write the canonical relationship bullet"
+  );
+  const addedAgain = addChecklistRelationship(
+    added.markdown,
+    sourceProcedure.line,
+    "BoolVerifyValidatedStatus",
+    "3TZZFF4DD8JYTQ50"
+  );
+  assert.strictEqual(addedAgain.added, false, "Exact duplicate relationships should not be added");
+
+  const removed = removeChecklistRelationship(
+    added.markdown,
+    sourceProcedure.line,
+    "BoolVerifyValidatedStatus",
+    "3TZZFF4DD8JYTQ50"
+  );
+  assert.strictEqual(removed.removed, true);
+  assert.strictEqual(
+    removed.markdown.includes("- BoolVerifyValidatedStatus 3TZZFF4DD8JYTQ50"),
+    false,
+    "Removing a relationship should leave the rest of the procedure intact"
+  );
+
+  assert.throws(
+    () => addChecklistRelationship(formatted, sourceProcedure.line, "not-valid!", "3TZZFF4DD8JYTQ50"),
+    /Predicate token/
+  );
 
   console.log("authoring_model_test ok");
 }
