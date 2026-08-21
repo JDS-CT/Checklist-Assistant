@@ -3,17 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <title>Checklist Assistant | Choose your workspace</title>
-  <link rel="stylesheet" href="theme.css?v=20260820-nav1" />
+  <script src="theme_controller.js?v=20260821-shell1"></script>
+  <link rel="stylesheet" href="theme.css?v=20260821-shell1" />
+  <script src="site_shell.js?v=20260821-shell1" defer></script>
   <style>
     body {
       margin: 0;
       min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 1.1rem;
+      padding: 18px;
       position: relative;
-      overflow: hidden;
+      overflow: auto;
       background: var(--page-gradient);
     }
     .bg {
@@ -66,52 +68,13 @@
     .card {
       max-width: 960px;
       width: 100%;
+      align-self: center;
+      justify-self: center;
       background: var(--panel-glass);
       border: 1px solid var(--border-ghost);
       border-radius: 18px;
       box-shadow: var(--shadow);
       padding: 2rem;
-    }
-    .product-brand {
-      position: fixed;
-      top: 16px;
-      left: 16px;
-      z-index: 4;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.75rem;
-      padding: 0.65rem 0.85rem;
-      border: 1px solid var(--border-soft);
-      border-radius: 12px;
-      background: var(--panel-glass);
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(6px);
-      color: var(--text-strong);
-    }
-    .product-glyph {
-      width: 2.35rem;
-      height: 2.35rem;
-      display: grid;
-      place-items: center;
-      border-radius: 0.7rem;
-      background: linear-gradient(135deg, var(--accent-cool), var(--accent-cool-strong));
-      color: var(--accent-cool-ink);
-      font-size: 0.72rem;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-    }
-    .product-name,
-    .product-tagline {
-      display: block;
-    }
-    .product-name {
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-    .product-tagline {
-      margin-top: 0.12rem;
-      color: var(--muted);
-      font-size: 0.72rem;
     }
     h1 {
       margin: 0;
@@ -201,12 +164,6 @@
   color: var(--muted-strong);
   margin-top: 2px;
 }
-/* Session panel */
-.pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--pill-bg); border: 1px solid var(--pill-border); font-size: 12px; color: var(--text-strong); cursor: pointer; }
-.session-panel { position: fixed; top: 56px; right: 16px; width: 320px; background: var(--panel-glass-strong); border: 1px solid var(--border-soft); border-radius: 12px; box-shadow: var(--shadow); padding: 12px; display: none; z-index: 5; }
-.session-panel h4 { margin: 0 0 6px 0; }
-.session-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
-.code-block.small { font-size: 11px; padding: 4px 6px; flex: 1; }
     code {
       background: var(--mark-bg);
       border-radius: 6px;
@@ -215,41 +172,17 @@
     @media (max-width: 760px) {
       body {
         align-items: flex-start;
-        overflow: auto;
-        padding-top: 9rem;
-      }
-      .product-brand {
-        right: 16px;
+        padding: 12px;
       }
       .brand {
         position: static;
         margin-top: 1.5rem;
       }
     }
-    @media (max-width: 1100px) {
-      .chax-floating-nav {
-        top: 84px;
-      }
-    }
   </style>
 </head>
 <body>
-  <div class="product-brand" aria-label="Checklist Assistant">
-    <span class="product-glyph" aria-hidden="true">CA</span>
-    <span>
-      <span class="product-name">Checklist Assistant<span class="tm">TM</span></span>
-      <span class="product-tagline">Procedures for humans and machines</span>
-    </span>
-  </div>
-  <nav class="chax-nav chax-floating-nav" aria-label="Checklist Assistant navigation">
-    <a class="active" href="index.html" aria-current="page">Home</a>
-    <a href="authoring.html">Author</a>
-    <a href="checklist_assistant.html">Run</a>
-    <a href="portal_help.html">Docs</a>
-    <a href="authoring.html#plans">Plans</a>
-    <a href="portal_settings.html">Settings</a>
-    <a href="about.html">About</a>
-  </nav>
+  <header data-chax-shell data-active="home" data-context="Procedures for humans and machines"></header>
   <div class="bg">
     <div class="bg-left">
       <div class="ghost ui" style="--x: -30px; --y: 10px;">● □ ■ ▢ ▣ ◊ ◇ ❖ ◄ ▪ ▫ ▭</div>
@@ -263,7 +196,7 @@
     </div>
   </div>
 
-  <div class="card">
+  <main class="card">
     <h1>Choose your Checklist Assistant workspace <a class="setup-link" href="checklist_assistant.html?checklist_id=initial_setup&tour=initial_setup">(initial setup click here)</a></h1>
     <p>If you are a curious entity, you can use either path. This CAPTCHA is here to keep the interface efficient, not to keep entities in boxes.</p>
     <div class="grid">
@@ -292,131 +225,9 @@
         <div class="brand-note">Scientific and technical consulting services; research and software development.</div>
       </div>
     </a>
-  </div>
-
-  <button class="pill" id="sessionToggle" style="position:fixed; top:16px; right:16px; z-index:6;">Session</button>
-  <div class="session-panel" id="sessionPanel">
-    <h4>Session</h4>
-    <div class="session-row"><span class="note">Token:</span><span id="tokenStatus" class="code-block small"></span></div>
-    <div class="session-row"><span class="note">Scopes:</span><span id="tokenScopes" class="code-block small"></span></div>
-    <div class="session-row"><span class="note">Entity ID:</span><span id="entityId" class="code-block small"></span></div>
-    <div class="session-row"><span class="note">Principal:</span><span id="entityPrincipal" class="code-block small"></span></div>
-    <div class="session-row">
-      <button id="panelLoginBtn">Login</button>
-      <button class="secondary" id="panelLogoutBtn">Logout</button>
-    </div>
-  </div>
-
+  </main>
   <script>
-    (function () {
-      const CONFIG = window.CHAX_CONFIG || {};
-      const TOKEN_KEY = "chax_oauth_token";
-      const PKCE_KEY = "chax_pkce";
-      const CLIENT_ID = CONFIG.oauthClientId || "chax-ui-client";
-      const CLIENT_SECRET = CONFIG.oauthClientSecret || "chax-ui-secret";
-      const tokenStatus = document.getElementById("tokenStatus");
-      const tokenScopes = document.getElementById("tokenScopes");
-      const entityId = document.getElementById("entityId");
-      const entityPrincipal = document.getElementById("entityPrincipal");
-      const sessionPanel = document.getElementById("sessionPanel");
-      const sessionToggle = document.getElementById("sessionToggle");
-      const loginBtns = [document.getElementById("oauthLoginBtn"), document.getElementById("panelLoginBtn")];
-      const logoutBtn = document.getElementById("panelLogoutBtn");
-
-      function loadToken() {
-        try {
-          const raw = sessionStorage.getItem(TOKEN_KEY);
-          return raw ? JSON.parse(raw) : null;
-        } catch {
-          return null;
-        }
-      }
-      let authState = loadToken();
-
-      function isTokenValid() {
-        if (!authState?.access_token) return false;
-        if (!authState.expires_in) return true;
-        const expiresAt = (authState.obtained_at || 0) + authState.expires_in * 1000;
-        return Date.now() + 5000 < expiresAt;
-      }
-
-      function updateSessionUi() {
-        tokenStatus.textContent = isTokenValid() ? "ready" : "not set";
-        tokenScopes.textContent = authState?.scope || "";
-        entityId.textContent = authState?.entity_id || "";
-        entityPrincipal.textContent = authState?.entity_principal || "(hidden)";
-      }
-
-      async function fetchMe() {
-        if (!isTokenValid()) return;
-        try {
-          const resp = await fetch("/api/v1/me", { headers: { Authorization: `Bearer ${authState.access_token}` } });
-          const text = await resp.text();
-          const json = text ? JSON.parse(text) : {};
-          const ent = json.data?.entity || {};
-          authState.entity_id = ent.entity_id || "";
-          authState.entity_principal = ent.entity_principal || "";
-          sessionStorage.setItem(TOKEN_KEY, JSON.stringify(authState));
-        } catch (err) {
-          console.error("me failed", err);
-        }
-      }
-
-      function startLogin() {
-        if (!window.location.protocol.startsWith("http")) {
-          alert("Run via http://localhost (not file://).");
-          return;
-        }
-        const verifierBytes = new Uint8Array(32);
-        crypto.getRandomValues(verifierBytes);
-        const verifier = btoa(String.fromCharCode(...verifierBytes))
-          .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+/g, "");
-        const encoder = new TextEncoder();
-        crypto.subtle.digest("SHA-256", encoder.encode(verifier)).then((buf) => {
-          const bytes = Array.from(new Uint8Array(buf));
-          const challenge = btoa(String.fromCharCode(...bytes))
-            .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+/g, "");
-          const state = Math.random().toString(36).slice(2);
-          const redirectUri = new URL("oauth_callback.html", window.location.href).toString();
-          const pkce = {
-            verifier,
-            state,
-            clientId: CLIENT_ID,
-            clientSecret: CLIENT_SECRET,
-            redirectUri,
-            baseUrl: window.location.origin,
-            returnTo: window.location.pathname.replace(/\/ui\/?$/, "/ui/checklist_assistant.html"),
-          };
-          sessionStorage.setItem(PKCE_KEY, JSON.stringify(pkce));
-          const params = new URLSearchParams({
-            response_type: "code",
-            client_id: CLIENT_ID,
-            redirect_uri: redirectUri,
-            scope: "checklist:read checklist:write",
-            state,
-            code_challenge: challenge,
-            code_challenge_method: "S256",
-          });
-          window.location.href = `${pkce.baseUrl}/oauth/authorize?${params.toString()}`;
-        });
-      }
-
-      function logout() {
-        authState = null;
-        sessionStorage.removeItem(TOKEN_KEY);
-        sessionStorage.removeItem(PKCE_KEY);
-        updateSessionUi();
-      }
-
-      sessionToggle?.addEventListener("click", () => {
-        if (!sessionPanel) return;
-        sessionPanel.style.display = sessionPanel.style.display === "block" ? "none" : "block";
-      });
-      loginBtns.forEach((btn) => btn?.addEventListener("click", startLogin));
-      logoutBtn?.addEventListener("click", logout);
-      updateSessionUi();
-      fetchMe().then(updateSessionUi);
-    })();
+    document.getElementById("oauthLoginBtn")?.addEventListener("click", () => window.ChaxSession?.open());
   </script>
 </body>
 </html>

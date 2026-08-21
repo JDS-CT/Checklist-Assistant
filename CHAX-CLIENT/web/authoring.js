@@ -8,9 +8,6 @@
 
   const DRAFT_KEY = "chax_authoring_draft_v1";
   const TOKEN_KEY = "chax_oauth_token";
-  const PKCE_KEY = "chax_pkce";
-  const CLIENT_ID = "chax-ui-client";
-  const CLIENT_SECRET = "chax-ui-secret";
   const TEMPLATE_PRINCIPAL = "template||default";
   const refs = {};
   let parseResult = null;
@@ -965,52 +962,17 @@
     }
   }
 
-  function base64Url(bytes) {
-    return btoa(String.fromCharCode(...bytes))
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_")
-      .replace(/=+$/g, "");
-  }
-
   async function startLogin() {
-    if (!window.location.protocol.startsWith("http")) {
-      showToast("Sign-in requires the hosted or local HTTP application.", "error");
+    if (window.ChaxSession) {
+      window.ChaxSession.open();
       return;
     }
-    const verifierBytes = new Uint8Array(32);
-    crypto.getRandomValues(verifierBytes);
-    const verifier = base64Url(verifierBytes);
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
-    const challenge = base64Url(new Uint8Array(digest));
-    const state = base64Url(crypto.getRandomValues(new Uint8Array(18)));
-    const redirectUri = new URL("oauth_callback.html", window.location.href).toString();
-    const pkce = {
-      verifier,
-      state,
-      clientId: CLIENT_ID,
-      clientSecret: CLIENT_SECRET,
-      redirectUri,
-      baseUrl: window.location.origin,
-      returnTo: new URL("authoring.html", window.location.href).pathname,
-    };
-    sessionStorage.setItem(PKCE_KEY, JSON.stringify(pkce));
-    const params = new URLSearchParams({
-      response_type: "code",
-      client_id: CLIENT_ID,
-      redirect_uri: redirectUri,
-      scope: "checklist:read checklist:write",
-      state,
-      code_challenge: challenge,
-      code_challenge_method: "S256",
-    });
-    window.location.href = `${window.location.origin}/oauth/authorize?${params.toString()}`;
+    showToast("The shared session control is still loading. Try again in a moment.", "error");
   }
 
   async function refreshAccount() {
     const signedIn = tokenIsValid();
-    refs.signInButton.classList.toggle("hidden", signedIn);
-    refs.signOutButton.classList.toggle("hidden", !signedIn);
-    refs.modeBadge.textContent = signedIn ? "Signed-in prototype" : "Local draft";
+    refs.modeBadge.textContent = signedIn ? "Signed-in prototype" : "Local draft — no sign-in required";
     refs.serverChecklistSelect.disabled = !signedIn;
     refs.loadServerButton.disabled = !signedIn;
     refs.sendToAssistantButton.disabled = !signedIn || !parseResult?.valid;
@@ -1038,14 +1000,6 @@
     } catch (error) {
       showToast(`Could not load the signed-in catalog: ${error.message}`, "error");
     }
-  }
-
-  function signOut() {
-    authState = null;
-    sessionStorage.removeItem(TOKEN_KEY);
-    sessionStorage.removeItem(PKCE_KEY);
-    refreshAccount();
-    showToast("Signed out. The local draft remains in this browser.");
   }
 
   async function loadServerChecklist() {
@@ -1211,9 +1165,7 @@
     refs.verifyIdsButton.addEventListener("click", () => {
       verifyExactIds().catch((error) => showToast(error.message, "error"));
     });
-    refs.signInButton.addEventListener("click", startLogin);
     refs.planSignInButton.addEventListener("click", startLogin);
-    refs.signOutButton.addEventListener("click", signOut);
     refs.loadServerButton.addEventListener("click", loadServerChecklist);
     refs.serverChecklistSelect.addEventListener("change", () => {
       refs.loadServerButton.disabled = !refs.serverChecklistSelect.value;
@@ -1224,6 +1176,10 @@
     window.addEventListener("pointerup", finishPredicateDrag);
     window.addEventListener("pointercancel", finishPredicateDrag);
     window.addEventListener("resize", schedulePredicateLines);
+    window.addEventListener("chax:session-changed", (event) => {
+      authState = event.detail?.authState || loadSessionJson(TOKEN_KEY);
+      refreshAccount();
+    });
 
     document.querySelectorAll("[data-panel-target]").forEach((control) => {
       control.addEventListener("click", () => activatePanel(control.dataset.panelTarget));
@@ -1280,8 +1236,6 @@
       saveState: byId("saveState"),
       sendToAssistantButton: byId("sendToAssistantButton"),
       serverChecklistSelect: byId("serverChecklistSelect"),
-      signInButton: byId("signInButton"),
-      signOutButton: byId("signOutButton"),
       starterSelect: byId("starterSelect"),
       structureTree: byId("structureTree"),
       summaryStrip: byId("summaryStrip"),

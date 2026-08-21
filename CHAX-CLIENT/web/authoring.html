@@ -5,35 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark light">
   <title>Checklist Authoring Studio | Checklist Assistant</title>
-  <link rel="stylesheet" href="theme.css?v=20260820-nav1">
-  <link rel="stylesheet" href="authoring.css?v=20260820-ui4">
+  <script src="theme_controller.js?v=20260821-shell1"></script>
+  <link rel="stylesheet" href="theme.css?v=20260821-shell1">
+  <link rel="stylesheet" href="authoring.css?v=20260821-shell1">
+  <script src="site_shell.js?v=20260821-shell1" defer></script>
 </head>
 <body class="authoring-body">
-  <header class="app-header">
-    <a class="product-mark" href="index.html" aria-label="Checklist Assistant home">
-      <span class="product-glyph">CA</span>
-      <span>
-        <strong>Checklist Assistant</strong>
-        <small>Authoring Studio prototype</small>
-      </span>
-    </a>
-
-    <nav class="chax-nav" aria-label="Checklist Assistant navigation">
-      <a href="index.html">Home</a>
-      <a class="active" href="authoring.html" aria-current="page">Author</a>
-      <a href="checklist_assistant.html">Run</a>
-      <a href="portal_help.html">Docs</a>
-      <a href="#plans" data-panel-target="plans">Plans</a>
-      <a href="portal_settings.html">Settings</a>
-      <a href="about.html">About</a>
-    </nav>
-
-    <div class="account-area">
-      <span class="mode-badge" id="modeBadge">Local draft</span>
-      <button class="quiet-button" id="signInButton" type="button">Sign in to import</button>
-      <button class="quiet-button hidden" id="signOutButton" type="button">Sign out</button>
-    </div>
-  </header>
+  <header data-chax-shell data-active="author" data-context="Authoring Studio prototype"></header>
 
   <section class="workspace-intro">
     <div>
@@ -44,7 +22,7 @@
     <div class="intro-state">
       <span class="state-dot" aria-hidden="true"></span>
       <div>
-        <strong>No sign-in required</strong>
+        <strong id="modeBadge">Local draft — no sign-in required</strong>
         <small>Draft recovery uses this browser only.</small>
       </div>
     </div>
@@ -275,7 +253,7 @@ Confirm the area is ready for the planned task.
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="authoring_model.js?v=20260820-ui4"></script>
-  <script src="authoring.js?v=20260820-ui4"></script>
+  <script src="authoring_model.js?v=20260821-shell1"></script>
+  <script src="authoring.js?v=20260821-shell1"></script>
 </body>
 </html>

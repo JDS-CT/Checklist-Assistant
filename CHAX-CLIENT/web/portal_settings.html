@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <title>Portal Settings</title>
-  <link rel="stylesheet" href="theme.css?v=20260820-nav1" />
+  <script src="theme_controller.js?v=20260821-shell1"></script>
+  <link rel="stylesheet" href="theme.css?v=20260821-shell1" />
+  <script src="site_shell.js?v=20260821-shell1" defer></script>
   <style>
     body {
       margin: 0;
@@ -11,6 +13,7 @@
       padding: 18px;
       background: var(--page-gradient);
     }
+    .chax-site-header { margin-bottom: 16px; }
     .panel {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -57,6 +60,7 @@
       margin-bottom: 4px;
     }
     input,
+    select,
     textarea {
       width: 100%;
       padding: 10px;
@@ -102,27 +106,40 @@
       white-space: pre-wrap;
       word-break: break-word;
     }
+    .settings-section + .settings-section {
+      margin-top: 22px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border-soft);
+    }
+    .theme-row {
+      max-width: 360px;
+    }
   </style>
 </head>
 <body>
-  <div class="panel">
-    <div class="bar bar-split">
-      <nav class="chax-nav" aria-label="Checklist Assistant navigation">
-        <a href="index.html">Home</a>
-        <a href="authoring.html">Author</a>
-        <a href="checklist_assistant.html">Run</a>
-        <a href="portal_help.html">Docs</a>
-        <a href="authoring.html#plans">Plans</a>
-        <a class="active" href="portal_settings.html" aria-current="page">Settings</a>
-        <a href="about.html">About</a>
-      </nav>
-      <div class="title">Portal Settings</div>
-    </div>
-  </div>
+  <header data-chax-shell data-active="settings" data-context="Portal settings"></header>
 
   <div class="card">
-    <h1>Portal Settings</h1>
-    <p class="note">Configure the host and port for API calls. Values are stored in your browser and used by the checklist assistant.</p>
+    <section class="settings-section" id="appearance">
+      <h1>Appearance</h1>
+      <p class="note">Choose a readable theme for this browser. The choice applies across Checklist Assistant pages and is stored locally.</p>
+      <div class="form-row theme-row">
+        <div>
+          <label for="themeSelect">Page theme</label>
+          <select id="themeSelect">
+            <option value="system">System preference</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+            <option value="high-contrast">High contrast</option>
+          </select>
+          <p class="note" id="themeStatus" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-section">
+    <h1>Connection settings</h1>
+    <p class="note">Configure the host and port for API calls. Values are stored in your browser and used by Checklist Assistant.</p>
     <div class="form-row">
       <div>
         <label for="hostInput">Host</label>
@@ -152,6 +169,7 @@
       <span id="assetRootsStatus" class="note"></span>
     </div>
     <pre id="assetRootsOutput" class="note code-output"></pre>
+    </section>
   </div>
 
   <script>
@@ -168,12 +186,32 @@
       const saveAssetRootsBtn = document.getElementById("saveAssetRootsBtn");
       const assetRootsStatus = document.getElementById("assetRootsStatus");
       const assetRootsOutput = document.getElementById("assetRootsOutput");
+      const themeSelect = document.getElementById("themeSelect");
+      const themeStatus = document.getElementById("themeStatus");
       const TOKEN_KEY = "chax_oauth_token";
 
       function loadStored() {
         hostInput.value = window.localStorage?.getItem(HOST_KEY) || "127.0.0.1";
         portInput.value = window.localStorage?.getItem(PORT_KEY) || "8080";
         if (healthStatus) healthStatus.textContent = "";
+        if (themeSelect && window.ChaxTheme) themeSelect.value = window.ChaxTheme.getChoice();
+        renderThemeStatus();
+      }
+
+      function renderThemeStatus() {
+        if (!themeStatus || !window.ChaxTheme) return;
+        const choice = window.ChaxTheme.getChoice();
+        const resolved = window.ChaxTheme.getResolved();
+        if (themeSelect) themeSelect.value = choice;
+        themeStatus.textContent = choice === "system"
+          ? `Following the system preference (currently ${resolved}).`
+          : `${themeSelect.options[themeSelect.selectedIndex]?.textContent || choice} theme active.`;
+      }
+
+      function changeTheme() {
+        if (!themeSelect || !window.ChaxTheme) return;
+        window.ChaxTheme.setChoice(themeSelect.value);
+        renderThemeStatus();
       }
 
       function buildBaseUrl(rawHost, rawPort) {
@@ -354,6 +392,8 @@
       healthBtn.addEventListener("click", checkHealth);
       loadAssetRootsBtn.addEventListener("click", loadAssetRoots);
       saveAssetRootsBtn.addEventListener("click", saveAssetRoots);
+      themeSelect?.addEventListener("change", changeTheme);
+      window.addEventListener("chax:theme-changed", renderThemeStatus);
       window.addEventListener("load", () => {
         loadStored();
         loadAssetRoots();

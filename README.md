@@ -10,9 +10,11 @@ This public repository is the reference implementation source. It intentionally 
 - Static browser UI under `CHAX-CLIENT/web`.
 - Browser-first Checklist Markdown authoring with structural lint, exact-ID
   regeneration, syntax highlighting, and visual predicate relationship editing.
-- A compact shared portal navigation and product/about surface describing the
-  open local foundation, planned managed hosting, and available custom local,
-  offline, and edge deployment work without disclosing private client assets.
+- A shared portal shell with the Checklist Assistant product mark, centered
+  navigation, one inline Session panel, and persistent dark/light/system/high-
+  contrast themes. The public product/about surfaces describe the open local
+  foundation, planned managed hosting, and available custom local, offline, and
+  edge deployment work without disclosing private client assets.
 - Markdown import/export for canonical checklist folders.
 - Transportable asset packs using `.chk`, `.7z`, or `.zip` archives; `.chk` is a normal 7-Zip archive with a Checklist Assistant extension.
 - Relationship and predicate evaluation for deterministic checklist status updates.

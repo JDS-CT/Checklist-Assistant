@@ -42,13 +42,21 @@
   shared by the runner relationship editor and Authoring Studio. The prototype
   intentionally reuses the same values through `authoring_model.js`, but the
   runner still has its older local copy.
-- [p2][T-PUB-0116] Add a persisted shared-theme selector if multiple themes are
-  retained. Authoring now consumes `theme.css` variables and matches the normal
-  portal palette; there is not yet a cross-page theme-preference controller.
+- [p2][T-PUB-0116] Continue the shared-theme accessibility audit. The persisted
+  controller and Settings selector now provide system, dark, light, and high-
+  contrast choices across the primary pages. Remaining work: test every legacy
+  runner state/control in all four modes and add explicit `forced-colors`
+  handling where native browser behavior is insufficient.
 - [p2][T-PUB-0117] Keep the compact shared navigation component and link order
   consistent across Home, Author, Run, Docs, Plans, Settings, and About as new
-  public UI surfaces are added. The first pass now uses one `theme.css`
-  component on all six primary pages.
+  public UI surfaces are added. One injected site shell now owns the product
+  mark, mathematically centered navigation, and Session control on all six
+  primary pages; do not reintroduce page-local copies.
+- [p2][T-PUB-0118] Expand automated accessibility coverage beyond the current
+  shell alignment, keyboard-dismissable Session panel, theme switching, and
+  WCAG AA warning-text contrast checks. Add a full semantic/keyboard audit and
+  representative screen-reader testing before calling the hosted UI generally
+  accessible.
 
 ## p3 Security And Hosting
 
@@ -62,6 +70,9 @@
 - [p3][T-PUB-0202] Make authentication state authoritative in the UI. Anonymous
   controls must say when work is local and transient; server persistence,
   server-side reports, imports, API access, and automation must require login.
+  The shared Session panel now exposes the current token/scopes/entity/principal
+  and completes the existing bootstrap OAuth flow inline; individual legacy
+  controls still require a complete authorization-boundary review.
 - [p3][T-PUB-0203] Add multi-user accounts and enforce owner or explicit-share
   authorization on every persisted instance, report, import, list, read, and
   mutation route before multi-user hosting is considered supported.

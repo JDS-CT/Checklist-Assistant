@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <title>Checklist Assistant Help</title>
-  <link rel="stylesheet" href="theme.css?v=20260820-nav1" />
+  <script src="theme_controller.js?v=20260821-shell1"></script>
+  <link rel="stylesheet" href="theme.css?v=20260821-shell1" />
+  <script src="site_shell.js?v=20260821-shell1" defer></script>
   <style>
     body {
       margin: 0;
@@ -11,6 +13,7 @@
       padding: 18px;
       background: var(--page-gradient);
     }
+    .chax-site-header { margin-bottom: 16px; }
     .panel {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -61,20 +64,7 @@
   </style>
 </head>
 <body>
-  <div class="panel">
-    <div class="bar bar-split">
-      <nav class="chax-nav" aria-label="Checklist Assistant navigation">
-        <a href="index.html">Home</a>
-        <a href="authoring.html">Author</a>
-        <a href="checklist_assistant.html">Run</a>
-        <a class="active" href="portal_help.html" aria-current="page">Docs</a>
-        <a href="authoring.html#plans">Plans</a>
-        <a href="portal_settings.html">Settings</a>
-        <a href="about.html">About</a>
-      </nav>
-      <div class="title">Checklist Assistant Help</div>
-    </div>
-  </div>
+  <header data-chax-shell data-active="docs" data-context="Documentation"></header>
 
   <div class="card">
     <h1>Checklist Assistant Help</h1>

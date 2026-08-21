@@ -7,7 +7,6 @@
     saved: "&#10003;", // check mark
   };
   const TOKEN_STORE_KEY = "chax_oauth_token";
-  const PKCE_STORE_KEY = "chax_pkce";
   const HOST_KEY = "chax_host";
   const PORT_KEY = "chax_port";
   const SHOW_NA_ROWS_KEY = "chax_show_na_rows";
@@ -15,8 +14,6 @@
   const CONFIG = window.CHAX_CONFIG || {};
   const DEV_MODE = !!CONFIG.devMode;
   const SHOW_PRINCIPAL = !!CONFIG.showEntityPrincipal;
-  const PUBLIC_CLIENT_ID = CONFIG.oauthClientId || "chax-ui-client";
-  const PUBLIC_CLIENT_SECRET = CONFIG.oauthClientSecret || "chax-ui-secret";
 
   function escapeHtml(text) {
     return (text || "").replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]));
@@ -86,18 +83,6 @@
     } catch {
       return null;
     }
-  }
-
-  function saveAuthState(state) {
-    if (!state) {
-      sessionStorage.removeItem(TOKEN_STORE_KEY);
-      return;
-    }
-    sessionStorage.setItem(TOKEN_STORE_KEY, JSON.stringify(state));
-  }
-
-  function clearPkceState() {
-    sessionStorage.removeItem(PKCE_STORE_KEY);
   }
 
   function resolveMarkdownUrl(value, basePath) {
@@ -410,8 +395,6 @@
     const copyScriptsDirBtn = document.getElementById("copyScriptsDirBtn");
     const runScriptBtn = document.getElementById("runScriptBtn");
     const stopScriptBtn = document.getElementById("stopScriptBtn");
-    const oauthLoginBtn = document.getElementById("oauthLoginBtn");
-    const oauthLogoutBtn = document.getElementById("oauthLogoutBtn");
     const tokenStatusSpan = document.getElementById("tokenStatus");
     const tokenScopesSpan = document.getElementById("tokenScopes");
     const devEntityPanel = document.getElementById("devEntityPanel");
@@ -454,8 +437,6 @@
     const editToggle = document.getElementById("editToggle");
     const showNaRowsToggle = document.getElementById("showNaRowsToggle");
     const wrapRowTextToggle = document.getElementById("wrapRowTextToggle");
-    const entityToggle = document.getElementById("entityToggle");
-    const entityPanel = document.getElementById("entityPanel");
     const entitySelect = document.getElementById("entitySelect");
     const refreshEntitiesBtn = document.getElementById("refreshEntities");
     const useSelectedEntityBtn = document.getElementById("useSelectedEntity");
@@ -691,12 +672,6 @@
       if (!authState.expires_in) return true;
       const expiresAt = (authState.obtained_at || 0) + authState.expires_in * 1000;
       return Date.now() + 5000 < expiresAt;
-    }
-
-    function setAuthState(newState) {
-      authState = newState;
-      saveAuthState(newState);
-      updateSessionPanel();
     }
 
     async function fetchJson(path, options = {}) {
@@ -2133,72 +2108,6 @@
       } catch (err) {
         tokenStatusSpan && (tokenStatusSpan.textContent = "unauthenticated");
       }
-    }
-
-    function startOAuthLogin() {
-      if (!window.location.protocol.startsWith("http")) {
-        alert("Please run the UI via http://localhost (file:// is not supported).");
-        return;
-      }
-      try {
-        const verifierBytes = new Uint8Array(32);
-        crypto.getRandomValues(verifierBytes);
-        const verifier = btoa(String.fromCharCode(...verifierBytes))
-          .replace(/\+/g, "-")
-          .replace(/\//g, "_")
-          .replace(/=+/g, "");
-        const encoder = new TextEncoder();
-        const hashed = crypto.subtle.digest("SHA-256", encoder.encode(verifier));
-        hashed.then((buf) => {
-          const bytes = Array.from(new Uint8Array(buf));
-          const challenge = btoa(String.fromCharCode(...bytes))
-            .replace(/\+/g, "-")
-            .replace(/\//g, "_")
-            .replace(/=+/g, "");
-          const state = Math.random().toString(36).slice(2);
-          const originUrl = baseUrl();
-          if (!originUrl) {
-            alert("Base URL is empty. Please set host/port.");
-            return;
-          }
-          let redirectUri = "";
-          if (window.location.protocol.startsWith("http")) {
-            redirectUri = new URL("oauth_callback.html", window.location.href).toString();
-          } else {
-            redirectUri = `${originUrl}/CHAX-CLIENT/web/oauth_callback.html`;
-          }
-          const pkce = {
-            verifier,
-            state,
-            clientId: PUBLIC_CLIENT_ID,
-            clientSecret: PUBLIC_CLIENT_SECRET,
-            redirectUri,
-            baseUrl: originUrl,
-            returnTo: window.location.pathname,
-          };
-          sessionStorage.setItem(PKCE_STORE_KEY, JSON.stringify(pkce));
-          const params = new URLSearchParams({
-            response_type: "code",
-            client_id: PUBLIC_CLIENT_ID,
-            redirect_uri: redirectUri,
-            scope: "checklist:read checklist:write",
-            state,
-            code_challenge: challenge,
-            code_challenge_method: "S256",
-          });
-          tokenStatusSpan && (tokenStatusSpan.textContent = "redirecting...");
-          window.location.href = `${originUrl}/oauth/authorize?${params.toString()}`;
-        });
-      } catch (err) {
-        console.error("OAuth login failed to start", err);
-        alert("OAuth login could not start: " + err.message);
-      }
-    }
-
-    function logout() {
-      setAuthState(null);
-      setActiveEntity("", "");
-      clearPkceState();
     }
 
     function findInstanceMatches(filterValue) {
@@ -4960,9 +4869,12 @@
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") hideFlowContextMenu();
     });
-    entityToggle?.addEventListener("click", () => {
-      if (!entityPanel) return;
-      entityPanel.style.display = entityPanel.style.display === "block" ? "none" : "block";
+    window.addEventListener("chax:session-changed", async (event) => {
+      authState = event.detail?.authState || loadAuthState();
+      updateSessionPanel();
+      if (isTokenValid()) await fetchMe();
+      else setActiveEntity("", "");
+      await loadChecklists();
     });
     if (DEV_MODE) {
       refreshEntitiesBtn?.addEventListener("click", fetchEntities);
@@ -4993,10 +4905,6 @@
         }
       });
     }
-    oauthLoginBtn?.addEventListener("click", startOAuthLogin);
-    oauthLogoutBtn?.addEventListener("click", () => {
-      logout();
-    });
     hostInput?.addEventListener("change", () => {
       const val = (hostInput.value || "").trim();
       if (val && window.localStorage) window.localStorage.setItem(HOST_KEY, val);

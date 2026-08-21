@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <title>Checklist Assistant Prototype 3</title>
-  <link rel="stylesheet" href="theme.css?v=20260820-nav1">
+  <script src="theme_controller.js?v=20260821-shell1"></script>
+  <link rel="stylesheet" href="theme.css?v=20260821-shell1">
+  <script src="site_shell.js?v=20260821-shell1" defer></script>
   <style>
     body {
       margin: 0;
@@ -77,6 +79,7 @@
       font-size: 12px;
       font-weight: 600;
     }
+    .chax-site-header { margin-bottom: 16px; }
     .code-block {
       background: var(--code-bg);
       border: 1px solid var(--code-border);
@@ -477,6 +480,7 @@
   </style>
 </head>
 <body>
+  <header data-chax-shell data-active="run" data-context="Checklist Runner"></header>
   <div class="panel">
     <div class="bar bar-split">
       <div class="title">Checklist Assistant - <span id="variantTag">0.0.1-1.2.4</span></div>
@@ -490,15 +494,6 @@
       </div>
     </div>
     <div class="bar bar-split">
-      <nav class="chax-nav" aria-label="Checklist Assistant navigation">
-        <a href="index.html">Home</a>
-        <a href="authoring.html">Author</a>
-        <a class="active" href="checklist_assistant.html" aria-current="page">Run</a>
-        <a href="portal_help.html">Docs</a>
-        <a href="authoring.html#plans">Plans</a>
-        <a href="portal_settings.html">Settings</a>
-        <a href="about.html">About</a>
-      </nav>
       <div class="top-controls">
         <span id="instanceStatus" class="note" title="Instance status">&#9679;</span>
         <label>Instance</label>
@@ -664,35 +659,6 @@
     <button type="button" data-flow-action="copy">Copy metadata</button>
   </div>
 
-  <button class="secondary session-toggle" id="entityToggle">Session</button>
-  <div class="session-panel" id="entityPanel">
-    <h4>Session / Entity</h4>
-    <div class="session-row">
-      <button id="oauthLoginBtn">Login with OAuth</button>
-      <button class="secondary" id="oauthLogoutBtn">Logout</button>
-    </div>
-    <div class="session-row"><span class="note">Token:</span><span id="tokenStatus" class="code-block" style="flex:1; padding:4px 6px; font-size:11px;"></span></div>
-    <div class="session-row"><span class="note">Scopes:</span><span id="tokenScopes" class="code-block" style="flex:1; padding:4px 6px; font-size:11px;"></span></div>
-    <div class="session-row"><span class="note">Active ID:</span><span id="activeEntityId" class="code-block" style="flex:1; padding:4px 6px; font-size:11px;"></span></div>
-    <div class="session-row"><span class="note">Active Principal:</span><span id="activeEntityPrincipal" class="code-block" style="flex:1; padding:4px 6px; font-size:11px;"></span></div>
-    <div id="devEntityPanel">
-      <label for="entitySelect">Entities (dev-only)</label>
-      <select id="entitySelect"></select>
-      <div class="session-row">
-        <button class="secondary" id="refreshEntities">Refresh</button>
-        <button id="useSelectedEntity">Use selected</button>
-      </div>
-      <label for="entityPrincipalInput">Entity principal</label>
-      <input id="entityPrincipalInput" placeholder="user || name=example || role=tech" />
-      <label for="entityDisplayInput">Display name (optional)</label>
-      <input id="entityDisplayInput" placeholder="Display name" />
-      <div class="session-row">
-        <button id="simulateLoginBtn">Simulate login</button>
-      </div>
-      <span class="note">Dev mode only: creates/sets active entity via /api/v1/entities.</span>
-    </div>
-  </div>
-
   <script>
     window.CHAX_CONFIG = {
       oauthClientId: "chax-ui-client",
@@ -712,7 +678,7 @@
   <script src="save_controller.js"></script>
   <script src="vendor/viz/viz-global.js"></script>
   <script src="flow_graph_engine.js"></script>
-  <script src="checklist_prototype_common.js?v=1502f24"></script>
+  <script src="checklist_prototype_common.js?v=20260821-shell1"></script>
   <script>
     checklistPrototype.init({
       variantLabel: "0.0.1-1.2.5",

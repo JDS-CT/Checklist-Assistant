@@ -162,8 +162,12 @@ cards as well as brightening it, so a reverse or cross-lane connection cannot
 disappear behind the node layout. Use the colored Expand/Collapse control on the
 inspector summary to reclaim vertical canvas space.
 
-The compact navigation uses the same order across the primary UI pages: Home,
-Author, Run, Docs, Plans, Settings, and About. `Plans` opens a three-path
+The shared top shell uses the same product mark, centered navigation, and
+top-right Session control across the primary UI pages. Navigation order is Home,
+Author, Run, Docs, Plans, Settings, and About. Expand Session to sign in without
+leaving the current page, inspect token/scopes/entity/principal, sign out, or
+open theme settings. Settings > Appearance stores a system, dark, light, or
+high-contrast choice in the browser and applies it across these pages. `Plans` opens a three-path
 comparison: free browser/local authoring, planned managed hosting, and available
 custom local/offline/edge delivery. Custom delivery is individually scoped and
 may include private asset packs, integrations, or air-gapped operation. A named
@@ -499,8 +503,10 @@ Admin login flow:
 
 1. Start the server with `.\build\checklist_assistant_server.exe start --host 127.0.0.1 --port 8080`.
 2. Provide `ADMIN_USER` and `ADMIN_PASSWORD`, or read the generated password from `.chax/logs/server-*.err`.
-3. Open `http://127.0.0.1:8080/ui/` and click `Login with OAuth`.
-4. Sign in as `admin` or the configured admin user.
+3. Open `http://127.0.0.1:8080/ui/`, expand the top-right `Session` control, and
+   enter the configured bootstrap credentials.
+4. The PKCE authorization-code exchange completes without navigating the visible
+   page; confirm the panel shows token, scopes, entity ID, and principal.
 
 Deterministic local password example:
 

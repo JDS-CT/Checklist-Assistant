@@ -5,26 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark light">
   <title>About Checklist Assistant | CVMewt</title>
-  <link rel="stylesheet" href="theme.css?v=20260820-nav1">
+  <script src="theme_controller.js?v=20260821-shell1"></script>
+  <link rel="stylesheet" href="theme.css?v=20260821-shell1">
+  <script src="site_shell.js?v=20260821-shell1" defer></script>
   <style>
     body {
       min-height: 100vh;
       padding: 18px;
       background: var(--page-gradient);
     }
-    .top-shell {
-      margin-bottom: 16px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      background: var(--panel-glass-strong);
-      box-shadow: var(--shadow);
-    }
-    .top-shell strong { white-space: nowrap; }
+    .chax-site-header { margin-bottom: 16px; }
     .card {
       width: min(1040px, 100%);
       margin: 0 auto;
@@ -157,28 +147,13 @@
       font-size: 0.72rem;
     }
     @media (max-width: 820px) {
-      .top-shell {
-        align-items: stretch;
-        flex-direction: column;
-      }
       .hero { grid-template-columns: 1fr; }
       .status-stack { justify-items: start; }
     }
   </style>
 </head>
 <body>
-  <header class="top-shell">
-    <nav class="chax-nav" aria-label="Checklist Assistant navigation">
-      <a href="index.html">Home</a>
-      <a href="authoring.html">Author</a>
-      <a href="checklist_assistant.html">Run</a>
-      <a href="portal_help.html">Docs</a>
-      <a href="authoring.html#plans">Plans</a>
-      <a href="portal_settings.html">Settings</a>
-      <a class="active" href="about.html" aria-current="page">About</a>
-    </nav>
-    <strong>About Checklist Assistant</strong>
-  </header>
+  <header data-chax-shell data-active="about" data-context="About the project"></header>
 
   <main class="card">
     <section class="hero">
