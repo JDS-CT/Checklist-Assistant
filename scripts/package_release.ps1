@@ -16,6 +16,7 @@ $ErrorActionPreference = "Stop"
 $script:RepoRoot = Split-Path -Parent $PSScriptRoot
 $script:WebFiles = @(
   "about.html",
+  "about.js",
   "authoring.css",
   "authoring.html",
   "authoring.js",
