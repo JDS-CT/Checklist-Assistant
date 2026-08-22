@@ -7,6 +7,7 @@
   }
 
   const DRAFT_KEY = "chax_authoring_draft_v1";
+  const EDIT_MODE_KEY = "chax_authoring_edit_mode_v1";
   const TOKEN_KEY = "chax_oauth_token";
   const TEMPLATE_PRINCIPAL = "template||default";
   const refs = {};
@@ -23,6 +24,36 @@
   let renderFrame = 0;
   let saveTimer = 0;
   let toastTimer = 0;
+
+  function loadEditMode() {
+    try {
+      return sessionStorage.getItem(EDIT_MODE_KEY) === "true";
+    } catch {
+      return false;
+    }
+  }
+
+  function setEditMode(active, options) {
+    const enabled = Boolean(active);
+    document.body.classList.toggle("edit-mode", enabled);
+    refs.editModeButton.setAttribute("aria-pressed", enabled ? "true" : "false");
+    refs.editModeButton.textContent = enabled ? "Exit Fullscreen" : "Fullscreen Edit";
+    refs.editModeButton.title = enabled
+      ? "Restore the introduction, navigation, and footer. Shortcut: Ctrl+Shift+E."
+      : "Open the focused fullscreen authoring workspace. Shortcut: Ctrl+Shift+E.";
+    try {
+      sessionStorage.setItem(EDIT_MODE_KEY, enabled ? "true" : "false");
+    } catch {
+      // Edit Mode remains usable when session storage is unavailable.
+    }
+    requestAnimationFrame(() => {
+      renderSyntaxHighlight();
+      if (activePanelName === "predicates") schedulePredicateLines();
+    });
+    if (!options?.quiet) {
+      showToast(enabled ? "Fullscreen Edit maximized both authoring panes." : "Introduction view restored.");
+    }
+  }
 
   function byId(id) {
     return document.getElementById(id);
@@ -350,9 +381,6 @@
     predicateDraft = null;
     refs.predicateInspectorShell.open = true;
     renderPredicates();
-    window.setTimeout(() => {
-      refs.predicateInspectorShell.scrollIntoView({ block: "start" });
-    }, 0);
   }
 
   function appendPredicateLine(source, target, label, className, selfEdge, edge) {
@@ -630,9 +658,6 @@
       );
       refs.predicateInspector.append(form);
       syncSaveState();
-      window.setTimeout(() => {
-        refs.predicateInspectorShell.scrollIntoView({ block: "start" });
-      }, 0);
     } else {
       const selected = graph.edges.find((edge) => predicateEdgeKey(edge) === selectedPredicateKey);
       if (selected) {
@@ -1165,6 +1190,15 @@
     refs.verifyIdsButton.addEventListener("click", () => {
       verifyExactIds().catch((error) => showToast(error.message, "error"));
     });
+    refs.editModeButton.addEventListener("click", () => {
+      setEditMode(!document.body.classList.contains("edit-mode"));
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "e") {
+        event.preventDefault();
+        setEditMode(!document.body.classList.contains("edit-mode"));
+      }
+    });
     refs.planSignInButton.addEventListener("click", startLogin);
     refs.loadServerButton.addEventListener("click", loadServerChecklist);
     refs.serverChecklistSelect.addEventListener("change", () => {
@@ -1211,6 +1245,7 @@
       copyButton: byId("copyButton"),
       cursorPosition: byId("cursorPosition"),
       downloadButton: byId("downloadButton"),
+      editModeButton: byId("editModeButton"),
       editor: byId("markdownEditor"),
       editorDropZone: byId("editorDropZone"),
       editorMetrics: byId("editorMetrics"),
@@ -1244,6 +1279,7 @@
       verifyIdsButton: byId("verifyIdsButton"),
     });
     refs.editor.value = loadInitialDraft();
+    setEditMode(loadEditMode(), { quiet: true });
     bindEvents();
     renderAll();
     if (window.location.hash) activatePanel(window.location.hash.slice(1));

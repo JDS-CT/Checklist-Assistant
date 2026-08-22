@@ -7,7 +7,7 @@
   <title>Checklist Authoring Studio | Checklist Assistant</title>
   <script src="theme_controller.js?v=20260821-shell1"></script>
   <link rel="stylesheet" href="theme.css?v=20260821-shell1">
-  <link rel="stylesheet" href="authoring.css?v=20260821-shell1">
+  <link rel="stylesheet" href="authoring.css?v=20260822-fullscreen1">
   <script src="site_shell.js?v=20260821-shell1" defer></script>
 </head>
 <body class="authoring-body">
@@ -50,6 +50,14 @@
       type="button"
       title="Regenerate the Slug IDs for rows changed since the last formatting pass."
     >Regenerate IDs</button>
+    <button
+      class="tool-button edit-mode-button"
+      id="editModeButton"
+      type="button"
+      aria-pressed="false"
+      aria-keyshortcuts="Control+Shift+E"
+      title="Open the focused fullscreen authoring workspace. Shortcut: Ctrl+Shift+E."
+    >Fullscreen Edit</button>
 
     <span class="bar-divider" aria-hidden="true"></span>
 
@@ -254,6 +262,6 @@ Confirm the area is ready for the planned task.
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="authoring_model.js?v=20260821-shell1"></script>
-  <script src="authoring.js?v=20260821-shell1"></script>
+  <script src="authoring.js?v=20260822-fullscreen1"></script>
 </body>
 </html>
