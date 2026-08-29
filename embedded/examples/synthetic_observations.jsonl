@@ -1,0 +1,3 @@
+{"address_id":"0123456789ABCDEFGHJKMNPQRSTVWXYZ","result":"3.00 unit","status":"Pass","comment":"Synthetic threshold observation"}
+{"address_id":"0123456789ABCDEFGHJKMNPQRSTVWXYZ","result":"5.60 unit","status":"Other","comment":"Synthetic threshold observation"}
+{"address_id":"0123456789ABCDEFGHJKMNPQRSTVWXYZ","result":"8.00 unit","status":"Fail","comment":"Synthetic threshold observation"}

@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CHAX Embedded Inspection Fixture</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Experimental / local-only fixture</p>
+        <h1>A checklist can begin smaller than a checklist server.</h1>
+        <p class="lede">
+          Move one synthetic sensor through normal, caution, and alarm ranges.
+          The fixture shows where a constrained deployment first becomes CHAX
+          compatible and which canonical JSONL reaches the aggregator.
+        </p>
+      </div>
+      <div class="hero-mark" aria-hidden="true">
+        <span>CHAX</span>
+        <small>embedded</small>
+      </div>
+    </header>
+
+    <section class="workbench" aria-label="Embedded simulator">
+      <aside class="controls panel">
+        <div class="panel-heading">
+          <p class="step-label">01 / Configure</p>
+          <h2>Deployment envelope</h2>
+        </div>
+
+        <label for="profile">Device class</label>
+        <select id="profile">
+          <option value="sensor-link">E0 / sensor link</option>
+          <option value="jsonl-emitter">E1 / addressed emitter</option>
+          <option value="predicate-micro" selected>E2 / predicate micro</option>
+        </select>
+        <p id="profile-description" class="field-note"></p>
+
+        <div class="sensor-control">
+          <div class="sensor-readout">
+            <div>
+              <span class="label">Synthetic reading</span>
+              <strong><span id="sensor-value">3.00</span> unit</strong>
+            </div>
+            <span id="source-status" class="status-chip status-pass">Pass</span>
+          </div>
+
+          <input id="sensor-slider" type="range" min="0" max="10" step="0.05"
+                 value="3" aria-label="Synthetic sensor value">
+          <div class="threshold-labels" aria-hidden="true">
+            <span>0</span>
+            <span>Pass <= 4</span>
+            <span>Fail >= 7</span>
+            <span>10</span>
+          </div>
+          <div class="threshold-track">
+            <span class="zone pass-zone"></span>
+            <span class="zone other-zone"></span>
+            <span class="zone fail-zone"></span>
+            <span id="track-marker" class="track-marker"></span>
+          </div>
+        </div>
+
+        <div class="preset-row">
+          <button type="button" class="preset" data-value="3">Normal</button>
+          <button type="button" class="preset" data-value="5.6">Caution</button>
+          <button type="button" class="preset" data-value="8">Alarm</button>
+        </div>
+
+        <button id="emit" type="button" class="primary">Emit observation</button>
+        <button id="auto" type="button" class="secondary" aria-pressed="false">
+          Start automatic samples
+        </button>
+      </aside>
+
+      <section class="inspection">
+        <div class="flow panel">
+          <div class="panel-heading inline-heading">
+            <div>
+              <p class="step-label">02 / Trace</p>
+              <h2>Compatibility boundary</h2>
+            </div>
+            <span id="event-count" class="event-count">0 updates</span>
+          </div>
+
+          <ol class="flow-line">
+            <li title="Physical or simulated measurement source. It does not imply CHAX identity.">
+              <span class="node-icon">S</span>
+              <div><strong>Sensor</strong><small>synthetic scalar</small></div>
+            </li>
+            <li title="The processor or link endpoint near the sensor. Its capability depends on E0, E1, or E2.">
+              <span class="node-icon">u</span>
+              <div><strong id="device-stage">E2 micro</strong><small id="device-detail">classifies + evaluates</small></div>
+            </li>
+            <li id="bridge-stage" title="The first component that emits a validated update containing a canonical address_id.">
+              <span class="node-icon">B</span>
+              <div><strong id="boundary-name">Embedded emitter</strong><small>CHAX boundary</small></div>
+            </li>
+            <li title="Authenticated runtime that owns state, timestamp, entity attribution, history, and reports.">
+              <span class="node-icon">A</span>
+              <div><strong>Aggregator</strong><small>auth + history + reports</small></div>
+            </li>
+          </ol>
+
+          <div class="ownership-grid" aria-label="Evaluation ownership">
+            <article>
+              <span class="label">Result / Spec comparison</span>
+              <strong id="classification-site">E2 compact provisioned rule</strong>
+              <p id="classification-detail">
+                Provisioning reduced the procedure policy to fixed thresholds
+                stored near the sensor.
+              </p>
+            </article>
+            <article>
+              <span class="label">Relationship propagation</span>
+              <strong id="relationship-site">E2 one-sweep evaluator</strong>
+              <p>
+                Runs only after the source has canonical status. Classification
+                and relationship evaluation are separate operations.
+              </p>
+            </article>
+            <article>
+              <span class="label">Immutable procedure context</span>
+              <strong>Looked up by address_id</strong>
+              <p>
+                Spec is not repeated in mutable JSONL. E2 stores only the
+                compact policy selected during provisioning.
+              </p>
+            </article>
+          </div>
+
+          <div class="andon">
+            <div>
+              <span class="label">Line condition procedure</span>
+              <strong id="target-status-text">Pass</strong>
+            </div>
+            <div id="andon-lamp" class="andon-lamp status-pass" role="img"
+                 aria-label="Line condition is Pass"></div>
+          </div>
+          <p class="field-note">
+            The lamp is a view of canonical status: Pass is green, Other is
+            yellow, and Fail is red. The color itself is not stored.
+          </p>
+
+          <details class="glossary">
+            <summary>Compatibility-boundary glossary</summary>
+            <dl>
+              <div>
+                <dt>Sensor</dt>
+                <dd>The physical observation source; no CHAX behavior is assumed.</dd>
+              </div>
+              <div>
+                <dt>Constrained node</dt>
+                <dd>E0 sends a local sample, E1 sends an addressed result, and E2 may classify and propagate locally.</dd>
+              </div>
+              <div>
+                <dt>CHAX boundary</dt>
+                <dd>The first component able to emit a validated minimal update for a canonical address_id.</dd>
+              </div>
+              <div>
+                <dt>Aggregator</dt>
+                <dd>The authenticated owner of runtime metadata, history, unsupported evaluation, and reports.</dd>
+              </div>
+            </dl>
+          </details>
+        </div>
+
+        <div class="output-grid">
+          <article class="panel output-panel">
+            <div class="panel-heading inline-heading">
+              <div>
+                <p class="step-label">03 / Inspect</p>
+                <h2>Constrained-node output</h2>
+              </div>
+              <span id="node-output-kind" class="tag">JSONL</span>
+            </div>
+            <pre id="node-output" tabindex="0"></pre>
+          </article>
+
+          <article class="panel output-panel">
+            <div class="panel-heading inline-heading">
+              <div>
+                <p class="step-label">04 / Aggregate</p>
+                <h2 title="Mutable updates only. Immutable Spec is retrieved through address_id.">Canonical update sequence</h2>
+              </div>
+              <span id="execution-site" class="tag">on device</span>
+            </div>
+            <pre id="canonical-output" tabindex="0"></pre>
+          </article>
+        </div>
+
+        <article class="panel state-panel">
+          <div class="panel-heading inline-heading">
+            <div>
+              <p class="step-label">05 / Snapshot</p>
+              <h2>Module-scoped current state</h2>
+            </div>
+            <div class="button-row">
+              <button id="download" type="button" class="secondary compact">
+                Download JSONL
+              </button>
+              <button id="reset" type="button" class="ghost compact">Reset</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Procedure binding</th>
+                  <th>Result</th>
+                  <th>Status</th>
+                  <th>Last write</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <strong>Sensor condition</strong>
+                    <code>012345...VWXYZ</code>
+                  </td>
+                  <td id="source-result">3.00 unit</td>
+                  <td><span id="source-table-status" class="status-chip status-pass">Pass</span></td>
+                  <td id="source-origin">observation</td>
+                </tr>
+                <tr>
+                  <td>
+                    <strong>Line condition</strong>
+                    <code>FEDCBA...VWXYZ</code>
+                  </td>
+                  <td id="target-result">-</td>
+                  <td><span id="target-table-status" class="status-chip status-pass">Pass</span></td>
+                  <td id="target-origin">validated propagation</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="snapshot-note">
+            The download contains every address in this two-procedure module,
+            not the whole parent checklist. It is not a signed report; the
+            receiving runtime still assigns timestamp and entity_id.
+          </p>
+        </article>
+      </section>
+    </section>
+
+    <footer>
+      <p>
+        Fixed fixture: module-scoped provisioning, high-is-bad threshold, three
+        same-state PropagateValidated relationships, one evaluation sweep, no
+        dynamic allocation or general predicate engine.
+      </p>
+      <a href="../PROTOCOL.md">Read the candidate profile</a>
+    </footer>
+  </main>
+
+  <script src="embedded_core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
