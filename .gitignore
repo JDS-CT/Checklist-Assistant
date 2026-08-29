@@ -43,6 +43,8 @@ dist/
 tmp/
 temp/
 .cache/
+__pycache__/
+*.py[cod]
 
 # Runtime and generated binaries.
 *.exe

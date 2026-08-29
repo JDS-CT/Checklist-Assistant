@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RM3100 Magnetic Field Survey - {{instance_id}}</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #15242d;
+      --muted: #5d6c73;
+      --line: #cad6da;
+      --paper: #ffffff;
+      --wash: #edf5f3;
+      --teal: #086f6b;
+      --navy: #173b57;
+      --amber: #c47719;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: linear-gradient(150deg, #dcecea 0, #f6f8f4 45%, #e7edf2 100%);
+      color: var(--ink);
+      font-family: "Segoe UI", Arial, sans-serif;
+      line-height: 1.45;
+    }
+    .report { width: min(1180px, calc(100% - 32px)); margin: 28px auto; }
+    .hero {
+      overflow: hidden;
+      border-radius: 20px;
+      color: white;
+      background: linear-gradient(120deg, #0b6b67, #173b57 72%);
+      box-shadow: 0 18px 42px rgba(17, 47, 58, .18);
+    }
+    .hero-main { padding: 38px 42px 30px; }
+    .eyebrow { margin: 0 0 9px; letter-spacing: .16em; text-transform: uppercase; opacity: .76; font-size: .78rem; font-weight: 700; }
+    h1 { margin: 0; max-width: 760px; font-size: clamp(2rem, 5vw, 3.8rem); line-height: 1.02; }
+    .lede { max-width: 760px; margin: 18px 0 0; color: #d8ecea; font-size: 1.05rem; }
+    .meta { display: grid; grid-template-columns: repeat(4, 1fr); background: rgba(0, 0, 0, .18); }
+    .meta div { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,.16); border-right: 1px solid rgba(255,255,255,.12); }
+    .label { display: block; margin-bottom: 3px; color: #bcd7d8; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .value { overflow-wrap: anywhere; font-family: Consolas, monospace; font-size: .86rem; }
+    .scope, .panel, .captured-images {
+      margin-top: 22px;
+      padding: 28px;
+      border: 1px solid rgba(24, 62, 74, .12);
+      border-radius: 16px;
+      background: var(--paper);
+      box-shadow: 0 10px 28px rgba(31, 60, 68, .08);
+    }
+    .evidence-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+    .evidence-links a {
+      display: block;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: var(--navy);
+      background: var(--wash);
+      font-family: Consolas, monospace;
+      font-size: .84rem;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+    .evidence-links a:hover { border-color: var(--teal); }
+    .scope { display: grid; grid-template-columns: 6px 1fr; gap: 18px; }
+    .scope::before { content: ""; border-radius: 9px; background: var(--amber); }
+    .scope h2, .panel h2, .captured-images h2 { margin: 0 0 7px; color: var(--navy); }
+    .scope p, .panel-head p { margin: 0; color: var(--muted); }
+    .panel-head { margin-bottom: 20px; }
+    .table-section { margin-top: 24px; break-inside: avoid; }
+    .table-section h2, .table-section h3 { color: var(--teal); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th { padding: 10px; color: white; background: var(--navy); text-align: left; }
+    td { padding: 10px; border: 1px solid var(--line); vertical-align: top; }
+    tbody tr:nth-child(even) { background: #f5f8f7; }
+    .captured-image-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .captured-image-card { margin: 0; padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: #f8fbfa; break-inside: avoid; }
+    .captured-image-card img { display: block; width: 100%; height: auto; border-radius: 8px; background: white; }
+    .captured-image-card figcaption { padding: 11px 3px 2px; color: var(--muted); font-size: .84rem; }
+    .captured-image-card strong { display: block; margin-bottom: 4px; color: var(--ink); font-size: .94rem; }
+    footer { padding: 22px 4px 8px; color: var(--muted); font-size: .8rem; }
+    @media (max-width: 760px) {
+      .report { width: min(100% - 18px, 1180px); margin: 10px auto; }
+      .hero-main, .scope, .panel, .captured-images { padding: 20px; }
+      .meta, .captured-image-page, .evidence-links { grid-template-columns: 1fr; }
+    }
+    @media print {
+      @page { margin: 11mm; }
+      body { background: white; }
+      .report { width: 100%; margin: 0; }
+      .hero, .scope, .panel, .captured-images { box-shadow: none; }
+      .captured-images { break-before: page; }
+      .captured-image-page { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <main class="report">
+    <header class="hero">
+      <div class="hero-main">
+        <p class="eyebrow">Checklist Assistant / Sensor Evidence</p>
+        <h1>RM3100 Magnetic Field Survey</h1>
+        <p class="lede">A generic three-axis observation with traceable acquisition checks, calculated field summaries, visual evidence, and retained machine data.</p>
+      </div>
+      <div class="meta">
+        <div><span class="label">Instance</span><span class="value">{{instance_id}}</span></div>
+        <div><span class="label">Generated UTC</span><span class="value">{{timestamp}}</span></div>
+        <div><span class="label">Rendered rows</span><span class="value">{{row_count}}</span></div>
+        <div><span class="label">JSONL sidecar</span><span class="value">{{jsonl_filename}}</span></div>
+      </div>
+    </header>
+
+    <section class="scope">
+      <div>
+        <h2>Interpretation boundary</h2>
+        <p>This report records a general magnetic field observation. Pass states confirm successful acquisition, calculation, and evidence generation; they do not certify a location or device against an application-specific magnetic-field limit.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Run record</h2>
+        <p>The checklist rows are also preserved in the report's machine-readable JSONL sidecar.</p>
+      </div>
+      {{AutoTables}}
+    </section>
+
+    {{CapturedImages}}
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Evidence package</h2>
+        <p>The session index and evidence manifest provide exact report-local paths to every retained collection CSV, per-collection summary, and rendered image.</p>
+      </div>
+      <div class="evidence-links">
+        <a href="images/summary.json">images/summary.json</a>
+        <a href="images/manifest.json">images/manifest.json</a>
+        <a href="{{jsonl_filename}}">{{jsonl_filename}}</a>
+      </div>
+    </section>
+
+    <footer>
+      Generated by Checklist Assistant using the public RM3100 Magnetic Field Survey example. Attached evidence is listed in <span class="value">images/manifest.json</span>.
+    </footer>
+  </main>
+</body>
+</html>
