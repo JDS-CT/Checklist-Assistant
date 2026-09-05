@@ -5221,6 +5221,15 @@ This is advisory metadata for humans and tooling; the server does not block on i
 - Deployments SHOULD keep these scripts and logs beside the checklist asset pack so deleting or sharing the checklist folder has clear, local ownership semantics.
 - The server MAY still keep its own operational logs under a global runtime directory; checklist-local script logs are different because they can contain deployment-specific payloads emitted by that checklist's automation.
 
+#### 13.9.1 Browser and device evidence writes (reference implementation)
+
+- `GET /api/v1/workspace/evidence` and `POST /api/v1/workspace/evidence` provide an authenticated evidence boundary for browser-native collectors and device bridges that cannot write the server filesystem directly.
+- Both operations require `checklist` and a 16-character `instance_id`; callers MAY also specify `source_name`, `pack`, or `checklist_dir` to resolve ambiguous ownership. The server MUST reject requests for a checklist instance that has no runtime rows.
+- A POST stores exactly one file. Its JSON body requires `path` and standard padded or unpadded `content_base64`. Paths are relative to `reports/<instance_id>/images/`, use `/` separators, and MUST reject absolute paths, empty segments, `.` or `..`, backslashes, drive prefixes, control characters, and platform-invalid filename characters.
+- The reference implementation accepts `.png`, `.jpg`, `.jpeg`, `.csv`, `.json`, and `.txt`, limits one decoded file to 16 MiB, and requires `.json` content to parse. `manifest.json` additionally declares `chax-report-images-v1`, an `images` array, and an optional `attachments` array.
+- A GET without `path` lists the instance's evidence files and sizes. A GET with a safe `.json` path returns that parsed document and limits the read to 4 MiB.
+- Evidence writes MUST remain subject to normal checklist write authorization. The endpoint is not a general filesystem API and MUST NOT resolve paths outside the selected checklist instance's evidence root.
+
 ### 13.10 Checklist asset pack layout (reference implementation)
 
 The reference implementation uses `checklists/<pack>/<checklist>/` as the canonical asset root for workspace-managed checklist material. `<pack>` is a logical owner or collection name, and `<checklist>` is the checklist folder. The checklist folder is the portability unit: sharing, archiving, testing, or deleting a checklist should generally operate on that folder and its local artifacts.

@@ -1060,6 +1060,75 @@ int main() {
              "Workspace markdown export must include slug-based relationship edges");
     }
 
+    current_step = "workspace evidence";
+    const nlohmann::json evidence_summary_payload{
+        {"checklist", ws_checklist},
+        {"instance_id", ws_instance_id},
+        {"pack", ws_pack},
+        {"path", "summary.json"},
+        {"content_base64",
+         "eyJzY2hlbWEiOiJybTMxMDAtc2Vzc2lvbi12MSIsImNvbGxlY3Rpb25zIjpbXX0"}};
+    const auto evidence_unauthorized = client.Post(
+        "/api/v1/workspace/evidence", evidence_summary_payload.dump(), {}, "application/json");
+    Assert(evidence_unauthorized.status == 401,
+           "Workspace evidence upload should require a bearer token");
+
+    auto unsafe_evidence_payload = evidence_summary_payload;
+    unsafe_evidence_payload["path"] = "../summary.json";
+    const auto unsafe_evidence = client.Post(
+        "/api/v1/workspace/evidence", unsafe_evidence_payload.dump(), {}, "application/json",
+        auth_headers);
+    Assert(unsafe_evidence.status == 400,
+           "Workspace evidence upload should reject traversal paths");
+
+    const auto evidence_summary = client.Post(
+        "/api/v1/workspace/evidence", evidence_summary_payload.dump(), {}, "application/json",
+        auth_headers);
+    Assert(evidence_summary.status == 201,
+           "Workspace evidence upload should create a JSON evidence file");
+    const auto expected_evidence_root = artifacts_root / "reports" / ws_instance_id / "images";
+    Assert(std::filesystem::exists(expected_evidence_root / "summary.json"),
+           "Workspace evidence upload should write beneath the instance evidence root");
+
+    const nlohmann::json evidence_manifest_payload{
+        {"checklist", ws_checklist},
+        {"instance_id", ws_instance_id},
+        {"pack", ws_pack},
+        {"path", "manifest.json"},
+        {"content_base64",
+         "eyJzY2hlbWEiOiJjaGF4LXJlcG9ydC1pbWFnZXMtdjEiLCJpbWFnZXMiOltdLCJhdHRhY2htZW50cyI6W119"}};
+    const auto evidence_manifest = client.Post(
+        "/api/v1/workspace/evidence", evidence_manifest_payload.dump(), {}, "application/json",
+        auth_headers);
+    Assert(evidence_manifest.status == 201,
+           "Workspace evidence upload should accept a valid report image manifest");
+
+    const auto evidence_list = client.Get(
+        "/api/v1/workspace/evidence",
+        {{"checklist", ws_checklist}, {"instance_id", ws_instance_id}, {"pack", ws_pack}},
+        auth_headers);
+    Assert(evidence_list.status == 200, "Workspace evidence list should return 200");
+    const auto evidence_list_json =
+        nlohmann::json::parse(evidence_list.body, nullptr, /*allow_exceptions=*/false);
+    Assert(evidence_list_json["data"].value("files", nlohmann::json::array()).size() == 2,
+           "Workspace evidence list should include uploaded files");
+
+    const auto evidence_document = client.Get(
+        "/api/v1/workspace/evidence",
+        {{"checklist", ws_checklist},
+         {"instance_id", ws_instance_id},
+         {"pack", ws_pack},
+         {"path", "summary.json"}},
+        auth_headers);
+    Assert(evidence_document.status == 200,
+           "Workspace evidence JSON retrieval should return 200");
+    const auto evidence_document_json =
+        nlohmann::json::parse(evidence_document.body, nullptr, /*allow_exceptions=*/false);
+    Assert(evidence_document_json["data"]["document"].value("schema", "") ==
+               "rm3100-session-v1",
+           "Workspace evidence JSON retrieval should preserve the uploaded document");
+    RecordStep(current_step, true, "workspace browser evidence ok");
+
     const std::string dup_checklist = "ws-duplicate-owned-checklist";
     const std::string dup_pack_a = "owner-a";
     const std::string dup_pack_b = "owner-b";

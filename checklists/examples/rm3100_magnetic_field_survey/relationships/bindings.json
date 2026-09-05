@@ -4,7 +4,7 @@
     "orphan_policy": "warn",
     "terminal_rows": [
       {
-        "slug_id": "G9V4HJ7BNHJJ90MP",
+        "slug_id": "15FN5G8PGACCJNSV",
         "stakeholder": "report consumer",
         "reason": "Retained machine-readable survey evidence package"
       }
@@ -12,138 +12,149 @@
   },
   "mutation_sources": [
     {
-      "slug_id": "AJ86RYWWXF9QF7X7",
-      "name": "RM3100 analysis bridge",
-      "field": "result, status, comment",
-      "script": "scripts/rm3100_chax_bridge.py"
+      "slug_id": "KQ4W6S1ZAQD06S40",
+      "name": "Human scope confirmation",
+      "field": "result, status, comment"
     },
     {
-      "slug_id": "9W6JE9V3RK903HZ2",
+      "slug_id": "CH9PB7B0QDY4W2FD",
+      "name": "Browser collector instance binding",
+      "field": "result, status, comment",
+      "application": "browser/app.js"
+    },
+    {
+      "slug_id": "QYW3RDFWNKANH2ZQ",
+      "name": "Browser acquisition source selection",
+      "field": "result, status, comment",
+      "application": "browser/app.js"
+    },
+    {
+      "slug_id": "7EWFJES5AKF3QHY8",
+      "name": "Browser protocol validator",
+      "field": "result, status, comment",
+      "application": "browser/rm3100_protocol.js"
+    },
+    {
+      "slug_id": "C5XQ67YZKND4THJ5",
+      "name": "Browser readiness watcher",
+      "field": "result, status, comment",
+      "application": "browser/app.js"
+    },
+    {
+      "slug_id": "DSXNJZ8XD12EDHJ1",
       "name": "Human readiness gate",
       "field": "status"
     },
     {
-      "slug_id": "W2S1P1GKBTSZVVSA",
+      "slug_id": "9TSAVTBNYR7B60H4",
       "name": "Human readiness gate",
       "field": "status"
     },
     {
-      "slug_id": "0EAR2KM0KQHDR3P6",
+      "slug_id": "ZFZ1N9DM5CE9G74N",
       "name": "Human readiness gate",
       "field": "status"
     },
     {
-      "slug_id": "K9Y3QX6WEDEDMJ7D",
-      "name": "RM3100 timed collection watcher",
+      "slug_id": "348HW297YMMF8GRQ",
+      "name": "Browser timed collector",
       "field": "result, status, comment",
-      "script": "scripts/rm3100_timed_runner.py"
+      "application": "browser/app.js"
     },
     {
-      "slug_id": "DG2NCXK33G9RZJ4M",
-      "name": "RM3100 timed collection watcher",
+      "slug_id": "X813JV8G3PSNNKSA",
+      "name": "Browser timed collector",
       "field": "result, status, comment",
-      "script": "scripts/rm3100_timed_runner.py"
+      "application": "browser/app.js"
     },
     {
-      "slug_id": "MVEZZ4MEDZ7XTJTY",
-      "name": "RM3100 timed collection watcher",
+      "slug_id": "6TWV98VEZTAMZ18G",
+      "name": "Browser timed collector",
       "field": "result, status, comment",
-      "script": "scripts/rm3100_timed_runner.py"
+      "application": "browser/app.js"
     },
     {
-      "slug_id": "JWJC27X7FAEG712F",
-      "name": "RM3100 timed collection watcher",
+      "slug_id": "C0Z8Y9EVWMBN4NNY",
+      "name": "Browser session index writer",
       "field": "result, status, comment",
-      "script": "scripts/rm3100_timed_runner.py"
+      "application": "browser/app.js"
     },
     {
-      "slug_id": "2DFWT1H6MXA1954T",
-      "name": "RM3100 timed collection watcher",
+      "slug_id": "H1YDZ84QZJBR3S54",
+      "name": "Browser RM3100 analysis",
       "field": "result, status, comment",
-      "script": "scripts/rm3100_timed_runner.py"
+      "application": "browser/rm3100_analysis.js"
     },
     {
-      "slug_id": "Z4TKDV1NN7XNPTSY",
-      "name": "RM3100 analysis bridge",
+      "slug_id": "WMP4BVN4TKC4QWTK",
+      "name": "Browser RM3100 analysis",
       "field": "result, status, comment",
-      "script": "scripts/rm3100_chax_bridge.py"
+      "application": "browser/rm3100_analysis.js"
     },
     {
-      "slug_id": "XVV3GFYHAHNNN16R",
-      "name": "RM3100 analysis bridge",
+      "slug_id": "AD9WTYFCEN4Y48P4",
+      "name": "Browser RM3100 analysis",
       "field": "result, status, comment",
-      "script": "scripts/rm3100_chax_bridge.py"
+      "application": "browser/rm3100_analysis.js"
     },
     {
-      "slug_id": "68AGW51FRAXN2A4N",
-      "name": "RM3100 analysis bridge",
+      "slug_id": "SAJW6SFEAM43KGSG",
+      "name": "Browser FFT analysis",
       "field": "result, status, comment",
-      "script": "scripts/rm3100_chax_bridge.py"
+      "application": "browser/rm3100_analysis.js"
     },
     {
-      "slug_id": "FVK0AHQWCS8S1QPP",
-      "name": "RM3100 analysis bridge",
+      "slug_id": "431EX176SXBYADTY",
+      "name": "Browser canvas time-series renderer",
       "field": "result, status, comment",
-      "script": "scripts/rm3100_chax_bridge.py"
+      "application": "browser/rm3100_analysis.js"
     },
     {
-      "slug_id": "2XAPP07B3T5RF5RV",
-      "name": "RM3100 analysis bridge",
+      "slug_id": "KJHYB8F8KWTV1CBT",
+      "name": "Browser canvas spectrum renderer",
       "field": "result, status, comment",
-      "script": "scripts/rm3100_chax_bridge.py"
+      "application": "browser/rm3100_analysis.js"
     },
     {
-      "slug_id": "QD6D3FYMEDM488B9",
-      "name": "RM3100 analysis bridge",
+      "slug_id": "GPHQ6DDG33M1CTP3",
+      "name": "Browser canvas percentile renderer",
       "field": "result, status, comment",
-      "script": "scripts/rm3100_chax_bridge.py"
+      "application": "browser/rm3100_analysis.js"
     },
     {
-      "slug_id": "FEFMVAN5BNF3PMQH",
-      "name": "RM3100 analysis bridge",
+      "slug_id": "15FN5G8PGACCJNSV",
+      "name": "Browser evidence packager",
       "field": "result, status, comment",
-      "script": "scripts/rm3100_chax_bridge.py"
-    },
-    {
-      "slug_id": "0E29RXZZE338DK0Z",
-      "name": "RM3100 analysis bridge",
-      "field": "result, status, comment",
-      "script": "scripts/rm3100_chax_bridge.py"
-    },
-    {
-      "slug_id": "G9V4HJ7BNHJJ90MP",
-      "name": "RM3100 analysis bridge",
-      "field": "result, status, comment",
-      "script": "scripts/rm3100_chax_bridge.py"
+      "application": "browser/app.js"
     }
   ],
   "evidence_sources": [
     {
-      "slug_id": "QD6D3FYMEDM488B9",
-      "name": "RM3100 time-series renderer",
+      "slug_id": "431EX176SXBYADTY",
+      "name": "Browser time-series renderer",
       "field": "report image evidence",
-      "script": "scripts/rm3100_chax_bridge.py",
+      "application": "browser/rm3100_analysis.js",
       "manifest": "reports/<instance_id>/images/manifest.json"
     },
     {
-      "slug_id": "FEFMVAN5BNF3PMQH",
-      "name": "RM3100 spectrum renderer",
+      "slug_id": "KJHYB8F8KWTV1CBT",
+      "name": "Browser spectrum renderer",
       "field": "report image evidence",
-      "script": "scripts/rm3100_chax_bridge.py",
+      "application": "browser/rm3100_analysis.js",
       "manifest": "reports/<instance_id>/images/manifest.json"
     },
     {
-      "slug_id": "0E29RXZZE338DK0Z",
-      "name": "RM3100 percentile-band renderer",
+      "slug_id": "GPHQ6DDG33M1CTP3",
+      "name": "Browser percentile-band renderer",
       "field": "report image evidence",
-      "script": "scripts/rm3100_chax_bridge.py",
+      "application": "browser/rm3100_analysis.js",
       "manifest": "reports/<instance_id>/images/manifest.json"
     },
     {
-      "slug_id": "G9V4HJ7BNHJJ90MP",
-      "name": "RM3100 session evidence packager",
+      "slug_id": "15FN5G8PGACCJNSV",
+      "name": "Browser session evidence packager",
       "field": "CSV and JSON attachments",
-      "script": "scripts/rm3100_timed_runner.py",
+      "application": "browser/app.js",
       "manifest": "reports/<instance_id>/images/manifest.json"
     }
   ]

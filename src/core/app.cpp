@@ -102,6 +102,10 @@ const std::vector<DemoCommand> kCommandCatalog = {
      "List runnable checklist-local scripts under checklists/<pack>/<checklist>/scripts."},
     {"POST", "/api/v1/workspace/scripts/run",
      "Launch a checklist-local script from checklists/<pack>/<checklist>/scripts."},
+    {"GET", "/api/v1/workspace/evidence",
+     "Inspect browser- or device-produced evidence for one checklist instance."},
+    {"POST", "/api/v1/workspace/evidence",
+     "Store one browser- or device-produced report evidence file for a checklist instance."},
     {"POST", "/api/v1/relationships/template", "Create a template-level relationship triple (slug_id to slug_id)."},
     {"GET", "/api/v1/relationships/template", "List template-level relationships with optional filters and cursor."},
     {"POST", "/api/v1/relationships/address",
@@ -1501,6 +1505,87 @@ bool WriteUtf8File(const std::filesystem::path& path, const std::string& content
     return false;
   }
   return true;
+}
+
+bool IsSafeEvidenceUploadPath(const std::string& raw_path) {
+  if (raw_path.empty() || raw_path.size() > 512 || raw_path.front() == '/' ||
+      raw_path.find('\\') != std::string::npos || raw_path.find(':') != std::string::npos) {
+    return false;
+  }
+  std::size_t start = 0;
+  while (start <= raw_path.size()) {
+    const auto slash = raw_path.find('/', start);
+    const std::size_t end = slash == std::string::npos ? raw_path.size() : slash;
+    const std::string segment = raw_path.substr(start, end - start);
+    if (segment.empty() || segment == "." || segment == ".." || segment.size() > 128) {
+      return false;
+    }
+    for (const unsigned char ch : segment) {
+      if (ch < 0x20 || ch == '<' || ch == '>' || ch == '"' || ch == '|' || ch == '?' ||
+          ch == '*') {
+        return false;
+      }
+    }
+    if (slash == std::string::npos) break;
+    start = slash + 1;
+  }
+  const std::string extension = ToLowerCopy(std::filesystem::path(raw_path).extension().string());
+  return extension == ".png" || extension == ".jpg" || extension == ".jpeg" ||
+         extension == ".csv" || extension == ".json" || extension == ".txt";
+}
+
+int Base64Digit(unsigned char ch) {
+  if (ch >= 'A' && ch <= 'Z') return ch - 'A';
+  if (ch >= 'a' && ch <= 'z') return ch - 'a' + 26;
+  if (ch >= '0' && ch <= '9') return ch - '0' + 52;
+  if (ch == '+') return 62;
+  if (ch == '/') return 63;
+  return -1;
+}
+
+std::optional<std::string> DecodeBase64Evidence(const std::string& encoded,
+                                                std::size_t max_decoded_bytes,
+                                                std::string* error_out) {
+  if (encoded.empty() || encoded.size() % 4 == 1) {
+    if (error_out) *error_out = "content_base64 must be non-empty standard Base64.";
+    return std::nullopt;
+  }
+  std::string normalized = encoded;
+  while (normalized.size() % 4 != 0) normalized.push_back('=');
+  const std::size_t padding = (normalized.back() == '=') +
+                              (normalized.size() > 1 && normalized[normalized.size() - 2] == '=');
+  const std::size_t decoded_size = (normalized.size() / 4) * 3 - padding;
+  if (decoded_size > max_decoded_bytes) {
+    if (error_out) {
+      *error_out = "Decoded evidence exceeds " + std::to_string(max_decoded_bytes) + " bytes.";
+    }
+    return std::nullopt;
+  }
+
+  std::string decoded;
+  decoded.reserve(decoded_size);
+  for (std::size_t offset = 0; offset < normalized.size(); offset += 4) {
+    const bool final_group = offset + 4 == normalized.size();
+    const int a = Base64Digit(static_cast<unsigned char>(normalized[offset]));
+    const int b = Base64Digit(static_cast<unsigned char>(normalized[offset + 1]));
+    const bool pad_c = normalized[offset + 2] == '=';
+    const bool pad_d = normalized[offset + 3] == '=';
+    const int c = pad_c ? 0 : Base64Digit(static_cast<unsigned char>(normalized[offset + 2]));
+    const int d = pad_d ? 0 : Base64Digit(static_cast<unsigned char>(normalized[offset + 3]));
+    if (a < 0 || b < 0 || c < 0 || d < 0 || (!final_group && (pad_c || pad_d)) ||
+        (pad_c && !pad_d)) {
+      if (error_out) *error_out = "content_base64 contains invalid Base64 data.";
+      return std::nullopt;
+    }
+    const std::uint32_t value = (static_cast<std::uint32_t>(a) << 18) |
+                                (static_cast<std::uint32_t>(b) << 12) |
+                                (static_cast<std::uint32_t>(c) << 6) |
+                                static_cast<std::uint32_t>(d);
+    decoded.push_back(static_cast<char>((value >> 16) & 0xFF));
+    if (!pad_c) decoded.push_back(static_cast<char>((value >> 8) & 0xFF));
+    if (!pad_d) decoded.push_back(static_cast<char>(value & 0xFF));
+  }
+  return decoded;
 }
 
 json RelationshipsToJson(const RelationshipGraph& graph) {
@@ -5412,6 +5497,236 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
     return OkResponse(data, 200);
   };
 
+  struct WorkspaceEvidenceTarget {
+    ChecklistRootResolution checklist_root;
+    std::filesystem::path evidence_root;
+  };
+
+  auto resolve_workspace_evidence_target =
+      [&store](const std::string& checklist, const std::string& instance_id,
+               const std::string& pack, const std::string& source_name,
+               const std::string& checklist_dir_payload, WorkspaceEvidenceTarget& target)
+      -> std::optional<platform::HttpResponse> {
+    if (checklist.empty() || instance_id.empty()) {
+      return ErrorResponse("INVALID_FIELD", "checklist and instance_id are required.", {}, 400);
+    }
+    if (!core::IsValidBase32Id(instance_id, 16)) {
+      return ErrorResponse("INVALID_FIELD", "instance_id must be a 16-char Base32 token.",
+                           json{{"instance_id", instance_id}}, 400);
+    }
+
+    std::string effective_source_name = source_name;
+    std::string effective_pack = pack;
+    std::string effective_checklist_dir =
+        checklist_dir_payload.empty() ? checklist : checklist_dir_payload;
+    if (effective_source_name.empty() && effective_pack.empty() &&
+        checklist_dir_payload.empty()) {
+      const auto ownerships = store.ListOwnershipsForInstance(checklist, instance_id);
+      if (ownerships.size() == 1) {
+        effective_source_name = ownerships.front().source_name;
+        effective_pack = ownerships.front().pack;
+        effective_checklist_dir = ownerships.front().checklist_dir;
+      } else if (ownerships.size() > 1) {
+        return ErrorResponse(
+            "AMBIGUOUS_CHECKLIST_OWNERSHIP",
+            "Checklist instance has multiple source/pack owners; specify source_name and pack.",
+            json{{"checklist", checklist},
+                 {"instance_id", instance_id},
+                 {"matches", OwnershipsToJson(ownerships)}},
+            400);
+      }
+    }
+
+    const auto workspace_roots = LoadChecklistWorkspaceRoots();
+    std::string resolve_error;
+    json resolve_details = json::object();
+    const auto resolved = ResolveChecklistRoot(
+        workspace_roots, effective_checklist_dir, effective_pack, effective_source_name, false,
+        &resolve_error, &resolve_details);
+    if (!resolved) {
+      return ErrorResponse("INVALID_FIELD",
+                           resolve_error.empty() ? "Invalid pack or checklist." : resolve_error,
+                           resolve_details, 400);
+    }
+
+    const auto ownership = OwnershipFromResolution(*resolved, checklist);
+    auto slugs = store.QuerySlugs(checklist, instance_id, std::nullopt, std::nullopt,
+                                  std::nullopt, std::nullopt, ownership);
+    if (slugs.empty()) {
+      slugs = store.QuerySlugs(checklist, instance_id, std::nullopt, std::nullopt,
+                               std::nullopt, std::nullopt);
+    }
+    if (slugs.empty()) {
+      return ErrorResponse("NOT_FOUND", "No slugs found for checklist/instance.",
+                           json{{"checklist", checklist}, {"instance_id", instance_id}}, 404);
+    }
+
+    std::filesystem::path reports_root = resolved->root / "reports";
+    if (const char* env = std::getenv("CHAX_REPORTS_ROOT")) {
+      reports_root = std::filesystem::path(env);
+    }
+    target = WorkspaceEvidenceTarget{*resolved, reports_root / instance_id / "images"};
+    return std::nullopt;
+  };
+
+  auto handle_workspace_evidence_get =
+      [resolve_workspace_evidence_target](const platform::HttpRequest& request) {
+    const std::string checklist = TrimString(GetQueryParam(request, "checklist", ""));
+    const std::string instance_id = TrimString(GetQueryParam(request, "instance_id", ""));
+    const std::string pack = TrimString(GetQueryParam(request, "pack", ""));
+    const std::string source_name = TrimString(GetQueryParam(request, "source_name", ""));
+    const std::string checklist_dir = TrimString(GetQueryParam(request, "checklist_dir", ""));
+    const std::string requested_path = TrimString(GetQueryParam(request, "path", ""));
+
+    WorkspaceEvidenceTarget target;
+    if (const auto error = resolve_workspace_evidence_target(
+            checklist, instance_id, pack, source_name, checklist_dir, target)) {
+      return *error;
+    }
+
+    if (!requested_path.empty()) {
+      if (!IsSafeEvidenceUploadPath(requested_path) ||
+          ToLowerCopy(std::filesystem::path(requested_path).extension().string()) != ".json") {
+        return ErrorResponse("INVALID_FIELD", "path must name a safe JSON evidence file.",
+                             json{{"path", requested_path}}, 400);
+      }
+      const auto resolved_path = target.evidence_root / std::filesystem::path(requested_path);
+      if (!IsPathWithinRoot(target.evidence_root, resolved_path)) {
+        return ErrorResponse("INVALID_FIELD", "Evidence path resolves outside the instance root.",
+                             json{{"path", requested_path}}, 400);
+      }
+      std::error_code ec;
+      if (!std::filesystem::is_regular_file(resolved_path, ec) || ec) {
+        return ErrorResponse("NOT_FOUND", "Evidence document not found.",
+                             json{{"path", requested_path}}, 404);
+      }
+      std::string read_error;
+      const auto raw = ReadUtf8FileLimited(resolved_path, 4 * 1024 * 1024, &read_error);
+      if (!raw) {
+        return ErrorResponse("INVALID_FIELD", read_error, json{{"path", requested_path}}, 400);
+      }
+      const auto document = json::parse(*raw, nullptr, false);
+      if (document.is_discarded()) {
+        return ErrorResponse("INVALID_FIELD", "Evidence document is not valid JSON.",
+                             json{{"path", requested_path}}, 400);
+      }
+      return OkResponse(json{{"checklist", checklist},
+                             {"instance_id", instance_id},
+                             {"pack", target.checklist_root.pack},
+                             {"source_name", target.checklist_root.source_name},
+                             {"path", requested_path},
+                             {"document", document}},
+                        200);
+    }
+
+    json files = json::array();
+    std::error_code ec;
+    if (std::filesystem::is_directory(target.evidence_root, ec) && !ec) {
+      for (std::filesystem::recursive_directory_iterator it(target.evidence_root, ec), end;
+           !ec && it != end && files.size() < 512; it.increment(ec)) {
+        if (!it->is_regular_file(ec) || ec) continue;
+        if (!IsPathWithinRoot(target.evidence_root, it->path())) continue;
+        const auto relative =
+            std::filesystem::relative(it->path(), target.evidence_root, ec).generic_string();
+        if (ec) break;
+        const auto bytes = it->file_size(ec);
+        if (ec) break;
+        files.push_back({{"path", relative}, {"bytes", bytes}});
+      }
+    }
+    std::sort(files.begin(), files.end(), [](const json& left, const json& right) {
+      return left.value("path", "") < right.value("path", "");
+    });
+    return OkResponse(json{{"checklist", checklist},
+                           {"instance_id", instance_id},
+                           {"pack", target.checklist_root.pack},
+                           {"source_name", target.checklist_root.source_name},
+                           {"files", files}},
+                      200);
+  };
+
+  auto handle_workspace_evidence_post =
+      [resolve_workspace_evidence_target](const platform::HttpRequest& request) {
+    constexpr std::size_t kMaxEvidenceBytes = 16 * 1024 * 1024;
+    const auto payload = json::parse(request.body, nullptr, false);
+    if (payload.is_discarded() || !payload.is_object()) {
+      return ErrorResponse("INVALID_JSON", "Invalid JSON payload.", {}, 400);
+    }
+    for (const char* field : {"checklist", "instance_id", "path", "content_base64"}) {
+      if (!payload.contains(field) || !payload.at(field).is_string()) {
+        return ErrorResponse("INVALID_FIELD", std::string(field) + " is required.", {}, 400);
+      }
+    }
+
+    const std::string checklist = TrimString(payload.value("checklist", ""));
+    const std::string instance_id = TrimString(payload.value("instance_id", ""));
+    const std::string pack = TrimString(payload.value("pack", ""));
+    const std::string source_name = TrimString(payload.value("source_name", ""));
+    const std::string checklist_dir = TrimString(payload.value("checklist_dir", ""));
+    const std::string relative_path = TrimString(payload.value("path", ""));
+    const std::string encoded = payload.value("content_base64", "");
+
+    if (!IsSafeEvidenceUploadPath(relative_path)) {
+      return ErrorResponse("INVALID_FIELD", "path must be a safe supported evidence path.",
+                           json{{"path", relative_path}}, 400);
+    }
+    std::string decode_error;
+    const auto decoded = DecodeBase64Evidence(encoded, kMaxEvidenceBytes, &decode_error);
+    if (!decoded) {
+      return ErrorResponse("INVALID_FIELD", decode_error, json{{"path", relative_path}}, 400);
+    }
+
+    const std::string extension =
+        ToLowerCopy(std::filesystem::path(relative_path).extension().string());
+    if (extension == ".json") {
+      const auto document = json::parse(*decoded, nullptr, false);
+      if (document.is_discarded()) {
+        return ErrorResponse("INVALID_FIELD", "JSON evidence file is not valid JSON.",
+                             json{{"path", relative_path}}, 400);
+      }
+      if (relative_path == "manifest.json") {
+        if (!document.is_object() ||
+            document.value("schema", "") != "chax-report-images-v1" ||
+            !document.contains("images") || !document.at("images").is_array() ||
+            (document.contains("attachments") && !document.at("attachments").is_array())) {
+          return ErrorResponse(
+              "INVALID_FIELD",
+              "manifest.json must use chax-report-images-v1 with images and optional attachments arrays.",
+              {}, 400);
+        }
+      }
+    }
+
+    WorkspaceEvidenceTarget target;
+    if (const auto error = resolve_workspace_evidence_target(
+            checklist, instance_id, pack, source_name, checklist_dir, target)) {
+      return *error;
+    }
+    const auto output_path = target.evidence_root / std::filesystem::path(relative_path);
+    if (!IsPathWithinRoot(target.evidence_root, output_path)) {
+      return ErrorResponse("INVALID_FIELD", "Evidence path resolves outside the instance root.",
+                           json{{"path", relative_path}}, 400);
+    }
+    std::error_code ec;
+    const bool created = !std::filesystem::exists(output_path, ec);
+    std::string write_error;
+    if (!WriteUtf8File(output_path, *decoded, &write_error)) {
+      return ErrorResponse("INTERNAL_ERROR", write_error, {}, 500);
+    }
+
+    LogInfo("POST /api/v1/workspace/evidence checklist=" + checklist +
+            " instance=" + instance_id + " path=" + relative_path +
+            " bytes=" + std::to_string(decoded->size()));
+    return OkResponse(json{{"checklist", checklist},
+                           {"instance_id", instance_id},
+                           {"pack", target.checklist_root.pack},
+                           {"source_name", target.checklist_root.source_name},
+                           {"path", relative_path},
+                           {"bytes", decoded->size()},
+                           {"created", created}},
+                      created ? 201 : 200);
+  };
+
   auto handle_workspace_scripts_list = [](const platform::HttpRequest& request) {
     const std::string checklist = TrimString(GetQueryParam(request, "checklist", ""));
     const std::string pack = TrimString(GetQueryParam(request, "pack", ""));
@@ -6604,6 +6919,10 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
              handle_workspace_scripts_list);
   add_authed(platform::HttpMethod::kPost, "/api/v1/workspace/scripts/run",
              handle_workspace_scripts_run);
+  add_authed(platform::HttpMethod::kGet, "/api/v1/workspace/evidence",
+             handle_workspace_evidence_get);
+  add_authed(platform::HttpMethod::kPost, "/api/v1/workspace/evidence",
+             handle_workspace_evidence_post);
   add_authed(platform::HttpMethod::kPost, "/api/v1/entities", handle_entities_create);
   add_authed(platform::HttpMethod::kGet, "/api/v1/entities", handle_entities_list);
   add_authed(platform::HttpMethod::kPost, "/api/v1/instances", handle_instances_create);
@@ -6656,6 +6975,8 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
                     HandleCorsPreflight);
   server.AddHandler(platform::HttpMethod::kOptions, "/api/v1/export/report", HandleCorsPreflight);
   server.AddHandler(platform::HttpMethod::kOptions, "/api/v1/export/report/download",
+                    HandleCorsPreflight);
+  server.AddHandler(platform::HttpMethod::kOptions, "/api/v1/workspace/evidence",
                     HandleCorsPreflight);
   server.AddHandler(platform::HttpMethod::kOptions, "/api/v1/import/markdown",
                     HandleCorsPreflight);

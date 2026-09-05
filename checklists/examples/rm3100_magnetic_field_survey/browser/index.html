@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RM3100 Checklist Collector</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Checklist Assistant / dependency-free sensor bridge</p>
+      <h1>RM3100 magnetic field collector</h1>
+      <p class="lede">A browser-native acquisition, analysis, and report-evidence path. No Python, Node, package manager, or installed plotting library.</p>
+    </div>
+    <div class="hero-actions">
+      <a class="button secondary" href="/ui/checklist_assistant.html" target="_blank">Open checklist runner</a>
+      <a class="text-link" href="/checklists/examples/rm3100_magnetic_field_survey/README.md" target="_blank" rel="noopener">Method and protocol notes</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="notice" id="compatibilityNotice">
+      <strong>Two source paths:</strong> live USB serial uses the browser Web Serial capability and a user-approved port; replay reads a local CSV with the standard browser File API. Both paths use the same JavaScript analysis and Checklist Assistant evidence contract.
+    </section>
+
+    <section class="setup-grid">
+      <article class="card">
+        <span class="step-number">1</span>
+        <h2>Bind the checklist run</h2>
+        <label for="instanceId">Checklist instance ID</label>
+        <div class="input-row">
+          <input id="instanceId" maxlength="16" autocomplete="off" placeholder="16-character instance ID">
+          <button id="loadInstance" class="button">Load</button>
+        </div>
+        <p class="hint">Use the instance shown in Checklist Assistant. The collector reads the same rows and writes only to that instance.</p>
+        <div class="status-line"><span class="lamp" id="authLamp"></span><span id="authStatus">Checking Checklist Assistant session…</span></div>
+        <details class="auth-box" id="authBox">
+          <summary>Sign in on this page</summary>
+          <form id="signInForm">
+            <label for="username">Username</label>
+            <input id="username" name="username" autocomplete="username" required>
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <div class="source-actions"><button class="button" type="submit">Sign in</button><button class="button secondary" id="signOut" type="button" hidden>Sign out</button></div>
+          </form>
+          <p class="hint" id="signInStatus"></p>
+        </details>
+        <div class="status-line"><span class="lamp" id="instanceLamp"></span><span id="instanceStatus">No instance loaded</span></div>
+      </article>
+
+      <article class="card">
+        <span class="step-number">2</span>
+        <h2>Choose the source</h2>
+        <div class="source-actions">
+          <button id="connectSerial" class="button">Connect live sensor</button>
+          <button id="disconnectSerial" class="button secondary" disabled>Disconnect</button>
+          <label class="button secondary file-button">Choose replay CSV<input id="replayFile" type="file" accept=".csv,text/csv"></label>
+        </div>
+        <p class="hint" id="serialSupport">Checking live-serial support…</p>
+        <div class="status-line"><span class="lamp" id="sourceLamp"></span><span id="sourceStatus">No acquisition source selected</span></div>
+        <div class="status-line"><span class="lamp" id="protocolLamp"></span><span id="protocolStatus">Protocol not verified</span></div>
+      </article>
+
+      <article class="card">
+        <span class="step-number">3</span>
+        <h2>Arm the readiness gates</h2>
+        <div class="source-actions">
+          <button id="armCollector" class="button accent" disabled>Arm collector</button>
+          <button id="disarmCollector" class="button secondary" disabled>Disarm</button>
+        </div>
+        <p class="hint">Once armed, a human Pass on a preparation row causes its relationship to queue the paired capture row. This page sees that Other state and runs exactly that method.</p>
+        <div class="status-line"><span class="lamp" id="armLamp"></span><span id="armStatus">Not armed</span></div>
+      </article>
+    </section>
+
+    <section class="cue-panel" aria-live="assertive">
+      <p class="eyebrow">Operator cue</p>
+      <div id="cue">LOAD AN INSTANCE</div>
+      <p id="cueDetail">The method clock begins on the first valid sensor sample after START—not on an assumed process-launch time.</p>
+      <div class="progress"><span id="progressBar"></span></div>
+    </section>
+
+    <section class="method-grid" id="methodGrid">
+      <article class="method" data-method="baseline">
+        <header><span>Type 1</span><strong>Stationary baseline</strong></header>
+        <p>3 s zero interval, then 15 s retained at TMRC 0x96 / cycle count 200.</p>
+        <dl><div><dt>Preparation</dt><dd data-role="prep">not loaded</dd></div><div><dt>Capture</dt><dd data-role="capture">not loaded</dd></div></dl>
+      </article>
+      <article class="method" data-method="field-change">
+        <header><span>Type 2</span><strong>Timed field change</strong></header>
+        <p>3 s zero interval, then 5 s approach, 10 s hold, and 5 s return at TMRC 0x92 / cycle count 125.</p>
+        <dl><div><dt>Preparation</dt><dd data-role="prep">not loaded</dd></div><div><dt>Capture</dt><dd data-role="capture">not loaded</dd></div></dl>
+      </article>
+      <article class="method" data-method="spectrum">
+        <header><span>Type 3</span><strong>Spectral occupancy</strong></header>
+        <p>3 s zero interval, then 30 s retained at TMRC 0x92 / cycle count 100.</p>
+        <dl><div><dt>Preparation</dt><dd data-role="prep">not loaded</dd></div><div><dt>Capture</dt><dd data-role="capture">not loaded</dd></div></dl>
+      </article>
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="card metrics-card">
+        <h2>Live measurement</h2>
+        <dl class="metrics">
+          <div><dt>Samples</dt><dd id="sampleCount">0</dd></div>
+          <div><dt>Elapsed</dt><dd id="elapsed">0.00 s</dd></div>
+          <div><dt>X</dt><dd id="xValue">—</dd></div>
+          <div><dt>Y</dt><dd id="yValue">—</dd></div>
+          <div><dt>Z</dt><dd id="zValue">—</dd></div>
+          <div><dt>|B|</dt><dd id="magnitudeValue">—</dd></div>
+        </dl>
+      </article>
+      <article class="card">
+        <h2>Evidence destination</h2>
+        <p id="evidenceStatus">No evidence written in this browser session.</p>
+        <code id="evidencePath">reports/&lt;instance_id&gt;/images/</code>
+        <p class="hint">The authenticated native server stores each browser-generated PNG, CSV, and JSON sidecar. The normal Generate HTML Report action then copies and renders them.</p>
+      </article>
+      <article class="card">
+        <h2>Runtime self-check</h2>
+        <p id="selfTestStatus">Running protocol and analysis checks…</p>
+        <p class="hint">These tests run in this page with the same parser and FFT used for collections.</p>
+      </article>
+    </section>
+
+    <section class="card evidence-card">
+      <div class="section-heading">
+        <div><p class="eyebrow">Current browser session</p><h2>Rendered evidence</h2></div>
+        <button id="clearGallery" class="button secondary">Clear previews</button>
+      </div>
+      <div id="gallery" class="gallery"><p class="empty">Completed collection plots appear here before they are included in the formal report.</p></div>
+    </section>
+
+    <section class="card log-card">
+      <div class="section-heading"><div><p class="eyebrow">Trace</p><h2>Collection event log</h2></div></div>
+      <ol id="eventLog"></ol>
+    </section>
+  </main>
+
+  <script src="rm3100_protocol.js"></script>
+  <script src="rm3100_analysis.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

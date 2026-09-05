@@ -495,6 +495,8 @@ The manifest uses UTF-8 JSON and the `chax-report-images-v1` schema:
 
 Use `{{CapturedImages}}` in an HTML template and `{{CapturedImageFigures}}` in a LaTeX template. The default templates include these placeholders. The renderer groups previews in pages of six (a two-column by three-row grid), carries captions and provenance into the visible report, and preserves the original files under `images/`. Export responses include `image_count` and `images_manifest_path` when image evidence is present.
 
+Browser-native collectors cannot write the server filesystem directly. An authenticated collector may instead POST one Base64-encoded file at a time to `/api/v1/workspace/evidence` with `checklist`, `instance_id`, `path`, and `content_base64`. The server resolves checklist ownership and writes only safe `.png`, `.jpg`, `.jpeg`, `.csv`, `.json`, or `.txt` paths below that instance's `images/` staging directory. GET the same endpoint to list stored evidence, or add a safe JSON `path` query to retrieve a prior manifest or session index. This makes an HTML/JavaScript instrument bridge compatible with the normal report action without requiring Python, Node, or manual file relocation.
+
 ## 14. Login and Roles
 
 Runtime admin credentials come from environment variables or generated startup credentials. Tests may use a hard-coded helper password in in-memory servers, but the normal runtime should not assume that password.
