@@ -2223,6 +2223,17 @@ std::string CanonicalizePrincipalString(const std::string& value) {
   return NormalizePrincipalField(value);
 }
 
+bool IsExternalIdentityPrincipal(const std::string& value) {
+  constexpr std::string_view kPrefix = "user||oidc_sha256=";
+  if (value.rfind(kPrefix, 0) != 0 || value.size() != kPrefix.size() + 64) {
+    return false;
+  }
+  return std::all_of(value.begin() + static_cast<std::ptrdiff_t>(kPrefix.size()), value.end(),
+                     [](unsigned char ch) {
+                       return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f');
+                     });
+}
+
 enum class AuthKind { kGuest = 0, kUser, kService };
 
 struct AuthContext {
@@ -2353,6 +2364,10 @@ AuthContext MakeGuestContext(const ServerConfig& config) {
 }
 
 std::string BuildEntityPrincipalFromContext(const AuthContext& ctx, const ServerConfig& config) {
+  if (ctx.kind == AuthKind::kUser && ctx.provider == "external-identity-bridge" &&
+      IsExternalIdentityPrincipal(ctx.subject)) {
+    return ctx.subject;
+  }
   std::vector<std::pair<std::string, std::string>> fields;
   std::string prefix = "guest";
   if (ctx.kind == AuthKind::kUser) {
@@ -2785,6 +2800,14 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
           std::to_string(client_config.redirect_uris.size()));
   oauth_store.UpsertClient(client_config);
 
+  if (!config.external_identity_bridge_secret.empty()) {
+    OAuthClientConfig identity_bridge_client;
+    identity_bridge_client.client_id = "external-identity-bridge";
+    identity_bridge_client.secret_hash = HashSecret(config.external_identity_bridge_secret);
+    identity_bridge_client.allowed_scopes = config.oauth_scopes;
+    oauth_store.UpsertClient(identity_bridge_client);
+  }
+
   if (config.oauth_client_generated) {
     LogWarn("Generated dev OAuth client credentials: client_id=" + config.oauth_client_id +
             " client_secret=" + config.oauth_client_secret +
@@ -2804,7 +2827,8 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
 
   auto require_bearer =
       [&oauth_store, &config, guest_context](const platform::HttpRequest& request,
-                                             const std::string& required_scope)
+                                             const std::string& required_scope,
+                                             bool state_changing)
       -> std::optional<platform::HttpResponse> {
     SetAuthContext(guest_context);
     if (config.localhost_noauth && IsLoopbackAddress(request.remote_address)) {
@@ -2814,19 +2838,36 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
       return std::nullopt;
     }
     const std::string header = GetHeaderValue(request, "Authorization");
+    std::string token;
     if (header.empty()) {
-      auto resp = ErrorResponse("UNAUTHORIZED", "Missing Authorization bearer token.", {}, 401);
-      resp.headers["WWW-Authenticate"] = "Bearer";
-      return resp;
+      const auto cookies = ParseCookies(request);
+      const auto session_it = cookies.find("__Host-chax_session");
+      if (session_it == cookies.end() || session_it->second.empty()) {
+        auto resp = ErrorResponse("UNAUTHORIZED", "Missing Authorization bearer token.", {}, 401);
+        resp.headers["WWW-Authenticate"] = "Bearer";
+        return resp;
+      }
+      token = session_it->second;
+      if (state_changing) {
+        const auto csrf_it = cookies.find("__Host-chax_csrf");
+        const std::string csrf_header = GetHeaderValue(request, "X-Chax-CSRF");
+        if (csrf_it == cookies.end() || csrf_header.empty() ||
+            !ConstantTimeEquals(csrf_it->second, csrf_header)) {
+          return ErrorResponse("CSRF_REQUIRED", "Cookie sessions require a valid CSRF header.", {},
+                               403);
+        }
+      }
+    } else {
+      const auto lower = ToLowerCopy(header);
+      const std::string prefix = "bearer ";
+      if (lower.rfind(prefix, 0) != 0 || header.size() <= prefix.size()) {
+        auto resp =
+            ErrorResponse("UNAUTHORIZED", "Authorization header must use Bearer.", {}, 401);
+        resp.headers["WWW-Authenticate"] = "Bearer error=\"invalid_request\"";
+        return resp;
+      }
+      token = header.substr(prefix.size());
     }
-    const auto lower = ToLowerCopy(header);
-    const std::string prefix = "bearer ";
-    if (lower.rfind(prefix, 0) != 0 || header.size() <= prefix.size()) {
-      auto resp = ErrorResponse("UNAUTHORIZED", "Authorization header must use Bearer.", {}, 401);
-      resp.headers["WWW-Authenticate"] = "Bearer error=\"invalid_request\"";
-      return resp;
-    }
-    const std::string token = header.substr(prefix.size());
     const auto meta = oauth_store.FindAccessToken(token);
     if (!meta) {
       auto resp = ErrorResponse("UNAUTHORIZED", "Invalid or expired access token.", {}, 401);
@@ -2839,7 +2880,9 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
     AuthContext ctx;
     ctx.client_id = meta->client_id;
     ctx.scope = meta->scope;
-    ctx.provider = config.auth_provider;
+    ctx.provider = meta->client_id == "external-identity-bridge"
+                       ? "external-identity-bridge"
+                       : config.auth_provider;
     if (!meta->user_id.empty()) {
       ctx.kind = AuthKind::kUser;
       ctx.subject = meta->user_id;
@@ -2854,9 +2897,10 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
   auto with_auth = [&](platform::HttpMethod method, platform::HttpHandler handler) {
     const std::string required_scope =
         (method == platform::HttpMethod::kGet) ? kScopeRead : kScopeWrite;
-    return [require_bearer, required_scope,
+    return [require_bearer, required_scope, method,
             handler = std::move(handler)](const platform::HttpRequest& request) {
-      const auto auth_error = require_bearer(request, required_scope);
+      const auto auth_error = require_bearer(request, required_scope,
+                                             method != platform::HttpMethod::kGet);
       if (auth_error) {
         return *auth_error;
       }
@@ -3483,6 +3527,72 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
     return ErrorResponse("unsupported_grant_type", "Unsupported grant_type.", {}, 400);
   };
 
+  auto require_identity_bridge = [&config](const platform::HttpRequest& request)
+      -> std::optional<platform::HttpResponse> {
+    if (config.external_identity_bridge_secret.empty()) {
+      return ErrorResponse("NOT_FOUND", "Route not found.", {}, 404);
+    }
+    if (!IsLoopbackAddress(request.remote_address)) {
+      return ErrorResponse("FORBIDDEN", "Identity bridge is loopback-only.", {}, 403);
+    }
+    const std::string supplied = GetHeaderValue(request, "X-CVMewt-Identity-Bridge");
+    if (supplied.empty() ||
+        !ConstantTimeEquals(supplied, config.external_identity_bridge_secret)) {
+      return ErrorResponse("FORBIDDEN", "Identity bridge credential is invalid.", {}, 403);
+    }
+    return std::nullopt;
+  };
+
+  auto handle_external_session = [&oauth_store, &config, join_scopes,
+                                  require_identity_bridge](const platform::HttpRequest& request) {
+    if (const auto error = require_identity_bridge(request)) {
+      return *error;
+    }
+    if (request.body.empty() || request.body.size() > 2048) {
+      return ErrorResponse("INVALID_REQUEST", "A small JSON identity payload is required.", {},
+                           400);
+    }
+    const auto payload = json::parse(request.body, nullptr, /*allow_exceptions=*/false);
+    if (!payload.is_object()) {
+      return ErrorResponse("INVALID_REQUEST", "Identity payload must be a JSON object.", {}, 400);
+    }
+    const std::string principal = payload.value("principal", "");
+    if (!IsExternalIdentityPrincipal(principal)) {
+      return ErrorResponse("INVALID_IDENTITY", "Identity principal is not canonical.", {}, 400);
+    }
+    const std::string scope = join_scopes(config.oauth_scopes);
+    const auto tokens = oauth_store.IssueTokens("external-identity-bridge", principal, scope,
+                                                config.access_token_ttl, std::nullopt);
+    LogInfo("External identity bridge issued a browser session.");
+    return JsonResponse(json{{"access_token", tokens.access_token},
+                             {"token_type", "bearer"},
+                             {"expires_in", tokens.access_expires_in.count()},
+                             {"scope", tokens.scope},
+                             {"entity_id", ComputeEntityId(principal)},
+                             {"principal", principal}});
+  };
+
+  auto handle_external_session_revoke = [&oauth_store,
+                                         require_identity_bridge](const platform::HttpRequest& request) {
+    if (const auto error = require_identity_bridge(request)) {
+      return *error;
+    }
+    if (request.body.empty() || request.body.size() > 2048) {
+      return ErrorResponse("INVALID_REQUEST", "A small JSON session payload is required.", {},
+                           400);
+    }
+    const auto payload = json::parse(request.body, nullptr, /*allow_exceptions=*/false);
+    if (!payload.is_object()) {
+      return ErrorResponse("INVALID_REQUEST", "Session payload must be a JSON object.", {}, 400);
+    }
+    const std::string access_token = payload.value("access_token", "");
+    if (access_token.empty() || access_token.size() > 256) {
+      return ErrorResponse("INVALID_REQUEST", "A valid access token is required.", {}, 400);
+    }
+    const bool revoked = oauth_store.RevokeAccessToken(access_token);
+    return OkResponse(json{{"revoked", revoked}});
+  };
+
   auto handle_oauth_callback = [](const platform::HttpRequest&) {
     platform::HttpResponse response;
     response.status = 200;
@@ -3558,7 +3668,8 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
         scopes.push_back(token);
       }
     }
-    json auth = {{"provider", config.auth_provider}, {"scopes", scopes}};
+    json auth = {{"provider", ctx.provider.empty() ? config.auth_provider : ctx.provider},
+                 {"scopes", scopes}};
     if (ctx.kind == AuthKind::kUser) {
       auth["username"] = ctx.subject;
       auth["kind"] = "user";
@@ -6858,6 +6969,10 @@ void ConfigureServer(platform::HttpServer& server, ChecklistStore& store, OAuthS
   server.AddHandler(platform::HttpMethod::kPost, "/oauth/authorize", handle_authorize_post);
   server.AddHandler(platform::HttpMethod::kPost, "/oauth/token", handle_token);
   server.AddHandler(platform::HttpMethod::kGet, "/oauth/callback", handle_oauth_callback);
+  server.AddHandler(platform::HttpMethod::kPost, "/auth/internal/external-session",
+                    handle_external_session);
+  server.AddHandler(platform::HttpMethod::kPost, "/auth/internal/external-session/revoke",
+                    handle_external_session_revoke);
   server.AddHandler(platform::HttpMethod::kGet, "/favicon.ico", handle_favicon);
 
   server.AddHandler(platform::HttpMethod::kGet, "/api/v1/health", handle_health);
@@ -7234,6 +7349,9 @@ ServerConfig LoadServerConfig() {
 
   if (const char* auth_provider = std::getenv("AUTH_PROVIDER")) {
     config.auth_provider = auth_provider;
+  }
+  if (const char* bridge_secret = std::getenv("CHAX_EXTERNAL_IDENTITY_BRIDGE_SECRET")) {
+    config.external_identity_bridge_secret = bridge_secret;
   }
   if (const char* salt = std::getenv("ENTITY_SALT")) {
     config.entity_salt = salt;

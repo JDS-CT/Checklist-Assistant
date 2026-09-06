@@ -195,6 +195,7 @@ class TestServer {
     config_.admin_password_hash = core::HashSecret(admin_password_);
     config_.auth_code_ttl = code_ttl_;
     config_.issue_refresh_tokens = true;
+    config_.external_identity_bridge_secret = bridge_secret_;
 
     core::ConfigureServer(server_, store_, oauth_store_, config_);
     const auto client = oauth_store_.GetClient(config_.oauth_client_id);
@@ -235,6 +236,7 @@ class TestServer {
   const std::string& ClientSecret() const { return client_secret_; }
   const std::string& AdminUser() const { return admin_user_; }
   const std::string& AdminPassword() const { return admin_password_; }
+  const std::string& BridgeSecret() const { return bridge_secret_; }
 
  private:
   platform::HttpServer server_;
@@ -252,6 +254,7 @@ class TestServer {
   std::string client_secret_ = "oauth-secret";
   std::string admin_user_ = "admin";
   std::string admin_password_ = "password";
+  std::string bridge_secret_ = "external-identity-test-bridge";
 };
 
 }  // namespace
@@ -391,6 +394,59 @@ int main() {
     Assert(full_echo.status == 200, "Full token should allow POST");
     std::cout << "[test] happy path complete" << std::endl;
     RecordStep(current_step, true, "full access ok");
+
+    current_step = "external identity cookie session";
+    const std::string external_principal =
+        "user||oidc_sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    const auto missing_bridge_secret = client.Post(
+        "/auth/internal/external-session",
+        nlohmann::json{{"principal", external_principal}}.dump(), {}, "application/json",
+        WithConnectionClose());
+    Assert(missing_bridge_secret.status == 403,
+           "External session minting must require the bridge credential");
+
+    const auto external_session = client.Post(
+        "/auth/internal/external-session",
+        nlohmann::json{{"principal", external_principal}}.dump(), {}, "application/json",
+        WithConnectionClose({{"X-CVMewt-Identity-Bridge", server.BridgeSecret()}}));
+    Assert(external_session.status == 200,
+           "Trusted bridge must mint an external session (status=" +
+               std::to_string(external_session.status) + ", body=" + external_session.body + ")");
+    const auto external_json =
+        nlohmann::json::parse(external_session.body, nullptr, /*allow_exceptions=*/false);
+    const std::string external_token = external_json.value("access_token", "");
+    Assert(!external_token.empty(), "External session must include an access token");
+    Assert(external_json.value("principal", "") == external_principal,
+           "External session principal must be the verified opaque identity");
+
+    const std::string cookie = "__Host-chax_session=" + external_token +
+                               "; __Host-chax_csrf=external-csrf";
+    const auto external_me =
+        client.Get("/api/v1/me", {}, WithConnectionClose({{"Cookie", cookie}}));
+    Assert(external_me.status == 200, "Host-only external session cookie must authorize reads");
+    const auto me_json = nlohmann::json::parse(external_me.body);
+    Assert(me_json["data"]["entity"]["entity_principal"] == external_principal,
+           "External identity must reach the stable entity principal unchanged");
+    Assert(me_json["data"]["auth"]["provider"] == "external-identity-bridge",
+           "External session must retain its authentication boundary");
+
+    const auto csrf_blocked = client.Post("/api/v1/echo", "{}", {}, "application/json",
+                                          WithConnectionClose({{"Cookie", cookie}}));
+    Assert(csrf_blocked.status == 403, "Cookie-authenticated writes must require CSRF proof");
+    const auto csrf_allowed = client.Post(
+        "/api/v1/echo", "{}", {}, "application/json",
+        WithConnectionClose({{"Cookie", cookie}, {"X-Chax-CSRF", "external-csrf"}}));
+    Assert(csrf_allowed.status == 200, "Matching CSRF proof must allow cookie-authenticated writes");
+
+    const auto revoked = client.Post(
+        "/auth/internal/external-session/revoke",
+        nlohmann::json{{"access_token", external_token}}.dump(), {}, "application/json",
+        WithConnectionClose({{"X-CVMewt-Identity-Bridge", server.BridgeSecret()}}));
+    Assert(revoked.status == 200, "Trusted bridge must revoke the external session");
+    const auto revoked_me =
+        client.Get("/api/v1/me", {}, WithConnectionClose({{"Cookie", cookie}}));
+    Assert(revoked_me.status == 401, "Revoked external cookie must stop authorizing requests");
+    RecordStep(current_step, true, "host-only cookie and CSRF boundary enforced");
 
     server.Stop();
     return 0;

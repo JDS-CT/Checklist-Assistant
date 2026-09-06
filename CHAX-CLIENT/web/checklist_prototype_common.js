@@ -668,18 +668,27 @@
     }
 
     function isTokenValid() {
+      if (authState?.transport === "cookie") return true;
       if (!authState || !authState.access_token) return false;
       if (!authState.expires_in) return true;
       const expiresAt = (authState.obtained_at || 0) + authState.expires_in * 1000;
       return Date.now() + 5000 < expiresAt;
     }
 
+    function applySessionHeaders(headers) {
+      if (window.ChaxSession?.getHeaders) {
+        return window.ChaxSession.getHeaders(headers);
+      }
+      if (authState?.access_token) {
+        headers.set("Authorization", `Bearer ${authState.access_token}`);
+      }
+      return headers;
+    }
+
     async function fetchJson(path, options = {}) {
       const target = `${baseUrl()}${path}`;
       const headers = new Headers(options.headers || {});
-      if (isTokenValid()) {
-        headers.set("Authorization", `Bearer ${authState.access_token}`);
-      }
+      applySessionHeaders(headers);
       const resp = await fetch(target, { ...options, headers });
       const text = await resp.text();
       let parsed = {};
@@ -704,9 +713,7 @@
     async function fetchJsonWithWarnings(path, options = {}) {
       const target = `${baseUrl()}${path}`;
       const headers = new Headers(options.headers || {});
-      if (isTokenValid()) {
-        headers.set("Authorization", `Bearer ${authState.access_token}`);
-      }
+      applySessionHeaders(headers);
       const resp = await fetch(target, { ...options, headers });
       const text = await resp.text();
       let parsed = {};
@@ -1929,7 +1936,7 @@
       try {
         const params = new URLSearchParams({ path: lastReportPath });
         const response = await fetch(`${baseUrl()}/api/v1/export/report/download?${params.toString()}`, {
-          headers: { Authorization: `Bearer ${authState.access_token}` },
+          headers: applySessionHeaders(new Headers()),
         });
         if (!response.ok) {
           const text = await response.text();
@@ -2976,9 +2983,7 @@
         params.set("allow_new", "1");
       }
       const headers = new Headers({ "Content-Type": "application/x-ndjson" });
-      if (isTokenValid()) {
-        headers.set("Authorization", `Bearer ${authState.access_token}`);
-      }
+      applySessionHeaders(headers);
       const resp = await fetch(`${baseUrl()}/api/v1/import/jsonl?${params.toString()}`, {
         method: "POST",
         headers,

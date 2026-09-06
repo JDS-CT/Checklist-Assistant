@@ -39,6 +39,7 @@ struct ServerConfig {
   std::string auth_provider = "oauth";
   bool simple_authorize = false;
   bool simple_authorize_overridden = false;
+  std::string external_identity_bridge_secret;
   std::string entity_salt = "dev-entity-salt";
   std::string guest_provider = "none";
   std::string guest_name = "guest";

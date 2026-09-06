@@ -70,7 +70,8 @@ class OAuthStore {
 
   std::optional<OAuthTokenMetadata> FindAccessToken(const std::string& raw_token) const;
   std::optional<OAuthTokenMetadata> FindRefreshToken(const std::string& raw_token) const;
- std::optional<IssuedTokenPair> RotateRefreshToken(
+  bool RevokeAccessToken(const std::string& raw_token);
+  std::optional<IssuedTokenPair> RotateRefreshToken(
       const std::string& raw_refresh_token, std::chrono::seconds access_ttl,
       std::optional<std::chrono::seconds> refresh_ttl);
 

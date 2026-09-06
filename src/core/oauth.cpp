@@ -628,6 +628,25 @@ std::optional<OAuthTokenMetadata> OAuthStore::FindRefreshToken(
   return meta;
 }
 
+bool OAuthStore::RevokeAccessToken(const std::string& raw_token) {
+  const std::string access_hash = HashSecret(raw_token);
+  const std::int64_t now = NowSeconds();
+  auto lock = AcquireLock();
+  sqlite3_stmt* stmt = nullptr;
+  const std::string sql =
+      "UPDATE oauth_tokens SET revoked_at=? WHERE access_token_hash=? AND revoked_at IS NULL;";
+  if (Prepare(db_, sql, &stmt) != SQLITE_OK) {
+    Finalize(stmt);
+    throw std::runtime_error("Failed to prepare access token revoke");
+  }
+  sqlite3_bind_int64(stmt, 1, now);
+  sqlite3_bind_text(stmt, 2, access_hash.c_str(), -1, SQLITE_TRANSIENT);
+  StepOrThrow(stmt, "access token revoke");
+  const bool revoked = sqlite3_changes(db_) == 1;
+  Finalize(stmt);
+  return revoked;
+}
+
 std::optional<IssuedTokenPair> OAuthStore::RotateRefreshToken(
     const std::string& raw_refresh_token, std::chrono::seconds access_ttl,
     std::optional<std::chrono::seconds> refresh_ttl) {

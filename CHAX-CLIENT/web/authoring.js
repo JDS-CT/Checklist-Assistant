@@ -76,10 +76,18 @@
   }
 
   function tokenIsValid() {
+    if (authState?.transport === "cookie") return true;
     if (!authState?.access_token) return false;
     if (!authState.expires_in) return true;
     const expiresAt = Number(authState.obtained_at || 0) + Number(authState.expires_in) * 1000;
     return Date.now() + 5000 < expiresAt;
+  }
+
+  function authHeaders(extra = {}) {
+    if (window.ChaxSession?.getHeaders) return window.ChaxSession.getHeaders(extra);
+    const headers = new Headers(extra);
+    if (authState?.access_token) headers.set("Authorization", `Bearer ${authState.access_token}`);
+    return headers;
   }
 
   function showToast(message, kind) {
@@ -1008,7 +1016,7 @@
     }
 
     try {
-      const headers = { Authorization: `Bearer ${authState.access_token}` };
+      const headers = authHeaders();
       const [mePayload, checklistPayload] = await Promise.all([
         fetch("/api/v1/me", { headers }).then(responseJson),
         fetch("/api/v1/checklists", { headers }).then(responseJson),
@@ -1034,7 +1042,7 @@
     refs.loadServerButton.textContent = "Loading...";
     try {
       const response = await fetch(`/api/v1/export/markdown/${encodeURIComponent(name)}`, {
-        headers: { Authorization: `Bearer ${authState.access_token}` },
+        headers: authHeaders(),
       });
       if (!response.ok) {
         const text = await response.text();
@@ -1070,10 +1078,7 @@
       });
       const response = await fetch(`/api/v1/import/markdown?${params.toString()}`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${authState.access_token}`,
-          "Content-Type": "text/markdown; charset=utf-8",
-        },
+        headers: authHeaders({ "Content-Type": "text/markdown; charset=utf-8" }),
         body: refs.editor.value,
       });
       const payload = await responseJson(response);

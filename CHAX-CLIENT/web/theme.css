@@ -535,6 +535,41 @@ code {
   font: 700 0.75rem var(--font-sans);
 }
 
+a.chax-session-primary,
+a.chax-session-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+}
+
+.chax-session-provider-actions {
+  margin-top: 0.55rem;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.chax-session-divider {
+  margin-top: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.chax-session-divider::before,
+.chax-session-divider::after {
+  height: 1px;
+  flex: 1;
+  content: "";
+  background: var(--border-ghost);
+}
+
 .chax-session-primary {
   color: var(--accent-cool-ink);
   background: linear-gradient(135deg, var(--accent-cool), var(--accent-cool-strong));

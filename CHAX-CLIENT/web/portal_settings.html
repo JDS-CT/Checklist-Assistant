@@ -237,11 +237,13 @@
         }
       }
 
-      function authHeaders(extra = {}) {
+      function authHeaders(extra = {}, base = "") {
         const headers = new Headers(extra);
         const token = loadToken();
         if (token?.access_token) {
           headers.set("Authorization", `Bearer ${token.access_token}`);
+        } else if (base === window.location.origin && window.ChaxSession?.getHeaders) {
+          return window.ChaxSession.getHeaders(headers);
         }
         return headers;
       }
@@ -250,7 +252,7 @@
         const base = buildBaseUrl(hostInput.value, portInput.value);
         const resp = await fetch(`${base}${path}`, {
           ...options,
-          headers: authHeaders(options.headers || {}),
+          headers: authHeaders(options.headers || {}, base),
         });
         const text = await resp.text();
         let parsed = {};

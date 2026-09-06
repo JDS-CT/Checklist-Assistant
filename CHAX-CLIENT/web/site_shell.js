@@ -6,6 +6,7 @@
   const DEFAULT_CLIENT_ID = "chax-ui-client";
   const DEFAULT_CLIENT_SECRET = "chax-ui-secret";
   const DEFAULT_SCOPE = "checklist:read checklist:write";
+  const EXTERNAL_IDENTITY_HOST = "chax.cvmewt.com";
   const links = [
     ["home", "Home", "index.html"],
     ["author", "Author", "authoring.html"],
@@ -42,6 +43,7 @@
   }
 
   function tokenIsValid(state = authState) {
+    if (state?.transport === "cookie") return true;
     if (!state?.access_token) return false;
     if (!state.expires_in) return true;
     return Date.now() + 5000 < (state.obtained_at || 0) + Number(state.expires_in) * 1000;
@@ -88,7 +90,7 @@
     if (!panel || !toggle) return;
     panel.hidden = false;
     toggle.setAttribute("aria-expanded", "true");
-    const focusTarget = panel.querySelector(tokenIsValid() ? "button" : "input");
+    const focusTarget = panel.querySelector(tokenIsValid() ? "button" : "a, input");
     window.setTimeout(() => focusTarget?.focus(), 0);
   }
 
@@ -110,11 +112,20 @@
     }
 
     if (!signedIn) {
+      const hostedIdentity = window.location.hostname.toLowerCase() === EXTERNAL_IDENTITY_HOST;
+      const providerActions = hostedIdentity ? `
+        <div class="chax-session-provider-actions" aria-label="Identity provider sign-in">
+          <a class="chax-session-primary" href="/auth/oidc/google/start">Continue with Google</a>
+          <a class="chax-session-secondary" href="/auth/oidc/microsoft/start">Continue with Microsoft</a>
+        </div>
+        <p class="chax-session-scope-note">These providers authenticate only. Checklist Assistant requests the OpenID identifier scope, not access to your files or contacts.</p>
+        <div class="chax-session-divider"><span>prototype administrator</span></div>` : "";
       panel.innerHTML = `
         <div class="chax-session-heading">
-          <div><strong>Session</strong><small>Sign in without leaving this page.</small></div>
+          <div><strong>Session</strong><small>${hostedIdentity ? "Use an identity provider or the prototype account." : "Use the prototype account."}</small></div>
           <button class="chax-session-close" type="button" aria-label="Close session panel">×</button>
         </div>
+        ${providerActions}
         <form class="chax-session-form" id="chaxSessionForm">
           <label for="chaxSessionUsername">Username</label>
           <input id="chaxSessionUsername" name="username" autocomplete="username" required>
@@ -125,8 +136,8 @@
         <p class="chax-session-scope-note">This first-party prototype session requests checklist read and write access.</p>
         <p class="chax-session-status" id="chaxSessionStatus" role="status" aria-live="polite"></p>
         <div class="chax-session-footer">
-          <span>Prototype account</span>
-          <a href="portal_settings.html#appearance">Theme & settings</a>
+          <span><a href="https://cvmewt.com/privacy/">Privacy</a> · <a href="https://cvmewt.com/terms/">Terms</a></span>
+          <a href="portal_settings.html#appearance">Settings</a>
         </div>`;
       statusLine = panel.querySelector("#chaxSessionStatus");
       panel.querySelector(".chax-session-close")?.addEventListener("click", closePanel);
@@ -136,11 +147,12 @@
 
     panel.innerHTML = `
       <div class="chax-session-heading">
-        <div><strong>Session</strong><small>Current browser tab</small></div>
+        <div><strong>Session</strong><small>Current browser</small></div>
         <button class="chax-session-close" type="button" aria-label="Close session panel">×</button>
       </div>
       <dl class="chax-session-details">
-        <div><dt>Token</dt><dd>ready</dd></div>
+        <div><dt>Session</dt><dd>${authState.transport === "cookie" ? "secure cookie" : "tab token"}</dd></div>
+        <div><dt>Provider</dt><dd>${escapeHtml(authState.provider || "Checklist Assistant")}</dd></div>
         <div><dt>Scopes</dt><dd>${escapeHtml(authState.scope || "")}</dd></div>
         <div><dt>Entity ID</dt><dd>${escapeHtml(authState.entity_id || "loading…")}</dd></div>
         <div><dt>Principal</dt><dd>${escapeHtml(authState.entity_principal || "loading…")}</dd></div>
@@ -270,24 +282,88 @@
   async function fetchIdentity() {
     if (!tokenIsValid()) return;
     try {
+      const headers = {};
+      if (authState.access_token) headers.Authorization = `Bearer ${authState.access_token}`;
       const response = await fetch("/api/v1/me", {
-        headers: { Authorization: `Bearer ${authState.access_token}` },
+        credentials: "same-origin",
+        headers,
       });
-      if (!response.ok) return;
+      if (!response.ok) {
+        if (response.status === 401 && authState.transport === "cookie") saveAuth(null);
+        return;
+      }
       const payload = await response.json();
       const entity = payload.data?.entity || payload.entity || {};
       const auth = payload.data?.auth || payload.auth || {};
       authState.entity_id = entity.entity_id || authState.entity_id || "";
       authState.entity_principal = entity.entity_principal || entity.principal || authState.entity_principal || "";
       if (Array.isArray(auth.scopes)) authState.scope = auth.scopes.join(" ");
+      authState.provider = auth.provider || authState.provider || "";
       sessionStorage.setItem(TOKEN_KEY, JSON.stringify(authState));
     } catch {
       // The token remains useful even if identity enrichment is temporarily unavailable.
     }
   }
 
-  function logout() {
+  function csrfToken() {
+    const match = document.cookie.split(";").map((part) => part.trim())
+      .find((part) => part.startsWith("__Host-chax_csrf="));
+    return match ? decodeURIComponent(match.slice("__Host-chax_csrf=".length)) : "";
+  }
+
+  function authHeaders(extra = {}) {
+    const headers = new Headers(extra);
+    if (authState?.access_token) headers.set("Authorization", `Bearer ${authState.access_token}`);
+    if (authState?.transport === "cookie") {
+      const csrf = csrfToken();
+      if (csrf) headers.set("X-Chax-CSRF", csrf);
+    }
+    return headers;
+  }
+
+  async function probeCookieSession() {
+    if (authState?.access_token && tokenIsValid()) return;
+    try {
+      const response = await fetch("/api/v1/me", { credentials: "same-origin" });
+      if (!response.ok) {
+        if (authState?.transport === "cookie") saveAuth(null);
+        return;
+      }
+      const payload = await response.json();
+      const entity = payload.data?.entity || payload.entity || {};
+      const auth = payload.data?.auth || payload.auth || {};
+      if (auth.kind !== "user" || auth.provider !== "external-identity-bridge") return;
+      saveAuth({
+        transport: "cookie",
+        provider: new URLSearchParams(window.location.search).get("provider") || auth.provider,
+        scope: Array.isArray(auth.scopes) ? auth.scopes.join(" ") : "",
+        entity_id: entity.entity_id || "",
+        entity_principal: entity.entity_principal || entity.principal || "",
+      });
+      const location = new URL(window.location.href);
+      if (location.searchParams.has("oidc")) {
+        location.searchParams.delete("oidc");
+        location.searchParams.delete("provider");
+        history.replaceState(null, "", `${location.pathname}${location.search}${location.hash}`);
+      }
+    } catch {
+      // The sign-in controls remain available when the hosted session probe is unavailable.
+    }
+  }
+
+  async function logout() {
     sessionStorage.removeItem(PKCE_KEY);
+    if (authState?.transport === "cookie") {
+      try {
+        await fetch("/auth/oidc/logout", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: authHeaders(),
+        });
+      } catch {
+        // Clear local session metadata even if the short-lived server token expires naturally.
+      }
+    }
     saveAuth(null);
   }
 
@@ -339,6 +415,7 @@
       renderSession();
       window.dispatchEvent(new CustomEvent("chax:session-changed", { detail: { authState } }));
     });
+    else probeCookieSession();
   }
 
   window.ChaxSession = Object.freeze({
@@ -346,6 +423,7 @@
     close: closePanel,
     logout,
     getState: () => authState,
+    getHeaders: authHeaders,
     isValid: tokenIsValid,
     refresh: async () => {
       authState = loadJson(TOKEN_KEY);
